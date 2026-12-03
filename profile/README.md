@@ -4,8 +4,8 @@
 
 <div align="center">
   <img src="https://komarev.com/ghpvc/?username=ThanhNguyxnOrg&label=Profile%20Views&color=0e75b6&style=flat-square" alt="ThanhNguyxnOrg views" />
-  <img src="https://img.shields.io/badge/24-Repositories-8A2BE2?style=flat-square" alt="17 repositories" />
-  <img src="https://img.shields.io/badge/Top-TS%20%C2%B7%20JS%20%C2%B7%20Py%20%C2%B7%20C++?style=flat-square" alt="Top languages" />
+  <img src="https://img.shields.io/badge/25-Repositories-8A2BE2?style=flat-square" alt="17 repositories" />
+  <img src="https://img.shields.io/badge/Top-TS%20%C2%B7%20JS%20%C2%B7%20Py%20%C2%B7%20Rust?style=flat-square" alt="Top languages" />
   <img src="https://img.shields.io/badge/Focus-developer--tools%20%C2%B7%20typescript?style=flat-square" alt="Focus areas" />
 </div>
 
@@ -50,7 +50,7 @@ Details: [docs/stack.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/doc
 | [lumeo](https://github.com/ThanhNguyxnOrg/lumeo) | Bilingual captions and live AI dubbing for YouTube. Three tiers, one click: free caption... | JavaScript | ★ 3 |
 | [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub) | A curated collection of awesome free APIs for developers. Categorized, tested daily, and... | Python | ★ 1 |
 | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) | Community-driven IT certification prep — curated resources, 1,590+ original practice questions,... | TypeScript | ★ 1 |
-| [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) | Ultimate developer-focused system uninstaller and deep cleaner for Windows. | Rust | ★ 1 |
+| [chess-on-glass](https://github.com/ThanhNguyxnOrg/chess-on-glass) | Cross-platform chess assistant that watches the board, tracks the game, and presents or speaks... | TypeScript | ★ 1 |
 <!-- AUTO-TOP6-END -->
 
 Full auto-updated list of all repositories: [docs/projects.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/projects.md)
