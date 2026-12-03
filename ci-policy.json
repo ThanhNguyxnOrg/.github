@@ -286,6 +286,10 @@
           "appSlug": "github-actions"
         }
       ]
+    },
+    "MobiTether": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
