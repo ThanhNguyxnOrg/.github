@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   MANAGED_MARKER,
   assertOnboardingSuccess,
@@ -92,6 +93,81 @@ test('onboarding writes both managed templates to each eligible default branch',
   assert.equal(writes.length, 2);
   assert.ok(writes.every(write => write.body.branch === 'trunk'));
   assert.ok(writes.every(write => write.url.includes('/repos/ThanhNguyxnOrg/demo/contents/')));
+});
+
+test('onboarding replaces CODEOWNERS before removing legacy copies and does not rewrite it on later runs', async t => {
+  const codeowners = fs.readFileSync(new URL('../CODEOWNERS', import.meta.url), 'utf8');
+  assert.deepEqual(codeowners.split('\n').filter(line => line && !line.startsWith('#')), ['* @ThanhNguyxnOrg/owner']);
+
+  const repo = {
+    name: 'demo',
+    full_name: 'ThanhNguyxnOrg/demo',
+    owner: { login: 'ThanhNguyxnOrg' },
+    default_branch: 'release/default',
+    archived: false
+  };
+  const canonicalPath = '.github/CODEOWNERS';
+  const legacyPaths = ['CODEOWNERS', 'docs/CODEOWNERS'];
+  const oldContents = 'src/ @RealThanhNguyxn\n';
+
+  for (const scenario of [
+    { name: 'create', seed: false, fail: false },
+    { name: 'update', seed: true, fail: false },
+    { name: 'failed update keeps the old files', seed: true, fail: true }
+  ]) await t.test(scenario.name, async () => {
+    const requests = [];
+    const files = new Map(legacyPaths.map((path, index) => [path, { sha: 'legacy-' + index, content: oldContents }]));
+    if (scenario.seed) files.set(canonicalPath, { sha: 'old-sha', content: oldContents });
+    const fetchImpl = async (url, options) => {
+      const { pathname, searchParams } = new URL(url);
+      if (pathname === '/orgs/ThanhNguyxnOrg/repos') {
+        return Response.json([repo, { ...repo, name: 'archived', full_name: 'ThanhNguyxnOrg/archived', archived: true }]);
+      }
+      const prefix = '/repos/ThanhNguyxnOrg/demo/contents/';
+      assert.ok(pathname.startsWith(prefix), pathname);
+      const path = pathname.slice(prefix.length);
+      if (options.method === 'GET') {
+        assert.equal(searchParams.get('ref'), repo.default_branch);
+        return files.has(path) ? Response.json(files.get(path)) : new Response(null, { status: 404 });
+      }
+      const body = JSON.parse(options.body);
+      requests.push({ method: options.method, path, body });
+      if (options.method === 'PUT' && scenario.fail) {
+        return Response.json({ message: 'Branch rules blocked the write' }, { status: 403 });
+      }
+      if (options.method === 'PUT') files.set(path, { sha: 'new-sha', encoding: 'base64', content: body.content });
+      if (options.method === 'DELETE') files.delete(path);
+      return Response.json({});
+    };
+    const run = () => onboardRepositories({
+      token: 'onboarding-token', fetchImpl, workflows: [], manageDependabot: false, codeowners, log: quietLog
+    });
+
+    const summary = await run();
+    assert.equal(summary.failed, scenario.fail ? 1 : 0);
+    assert.equal(summary.skipped, 1);
+    assert.deepEqual(requests.shift(), {
+      method: 'PUT', path: canonicalPath, body: {
+        message: 'chore: sync centrally managed CODEOWNERS',
+        content: Buffer.from(codeowners).toString('base64'),
+        branch: repo.default_branch,
+        ...(scenario.seed ? { sha: 'old-sha' } : {})
+      }
+    });
+    if (scenario.fail) {
+      assert.deepEqual(requests, []);
+      assert.deepEqual([...files.keys()], [...legacyPaths, canonicalPath]);
+      return;
+    }
+    assert.deepEqual(requests.splice(0), legacyPaths.map((path, index) => ({
+      method: 'DELETE', path, body: {
+        message: 'chore: remove superseded CODEOWNERS', branch: repo.default_branch, sha: 'legacy-' + index
+      }
+    })));
+    assert.deepEqual([...files.keys()], [canonicalPath]);
+    assert.equal((await run()).unchanged, 1);
+    assert.deepEqual(requests, []);
+  });
 });
 
 test('onboarding reports a custom-file conflict without overwriting it', async () => {

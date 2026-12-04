@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "organization": "ThanhNguyxnOrg",
   "pollIntervalMinutes": 60,
-  "reviewers": [
-    "RealThanhNguyxn"
+  "assignees": [
+    "RealThanhNguyxn",
+    "ThanhNguyxn07"
   ],
   "reviewerTeams": [
     "owner"

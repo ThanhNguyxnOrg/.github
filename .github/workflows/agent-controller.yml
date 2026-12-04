@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/CODEOWNERS'
       - '.github/scripts/agent-controller.mjs'
       - '.github/scripts/agent-controller.test.mjs'
       - '.github/scripts/agent-onboard.mjs'
@@ -157,7 +158,7 @@ jobs:
           repositories: ${{ matrix.repository }}
           permission-administration: write
 
-      - name: Install or update the managed PR event workflows
+      - name: Sync managed workflows, Dependabot and CODEOWNERS
         env:
           GH_TOKEN: ${{ steps.onboarding.outputs.token }}
           SETTINGS_TOKEN: ${{ steps.repo-settings.outputs.token }}
