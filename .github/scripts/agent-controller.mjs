@@ -739,6 +739,18 @@ function reviewersFor(login) {
   return config.reviewers.filter(name => name.toLowerCase() !== String(login || '').toLowerCase());
 }
 
+async function updateTeamReviewRequests(fullName, number, method, teams) {
+  if (!teams.length) return;
+  try {
+    await request('/repos/' + fullName + '/pulls/' + number + '/requested_reviewers', {
+      method,
+      body: { team_reviewers: teams }
+    });
+  } catch (error) {
+    console.warn('[team-review-request]', fullName + '#' + number, method, teams.join(','), error.message);
+  }
+}
+
 async function assignHumans(fullName, item, isPullRequest) {
   const reviewers = reviewersFor(item.user?.login);
   const currentAssignees = new Set((item.assignees || []).map(user => user.login));
@@ -753,7 +765,7 @@ async function assignHumans(fullName, item, isPullRequest) {
       console.warn('[assign]', fullName + '#' + item.number, error.message);
     }
   }
-  if (isPullRequest && reviewers.length) {
+  if (isPullRequest) {
     const alreadyRequested = new Set((item.requested_reviewers || []).map(user => user.login));
     const missing = reviewers.filter(name => !alreadyRequested.has(name));
     if (missing.length) {
@@ -766,6 +778,9 @@ async function assignHumans(fullName, item, isPullRequest) {
         console.warn('[review-request]', fullName + '#' + item.number, error.message);
       }
     }
+    const requestedTeams = new Set((item.requested_teams || []).map(team => team.slug.toLowerCase()));
+    const missingTeams = (config.reviewerTeams || []).filter(slug => !requestedTeams.has(slug.toLowerCase()));
+    await updateTeamReviewRequests(fullName, item.number, 'POST', missingTeams);
   }
 }
 
@@ -774,8 +789,8 @@ function managedReviewerNames() {
   return [...new Set([...(config.reviewers || []), ...(config.legacyReviewers || [])])];
 }
 
-async function reconcileReviewRouting(fullName, item, keepReviewers = []) {
-  const keep = new Set(keepReviewers.map(name => name.toLowerCase()));
+async function reconcileReviewRouting(fullName, item, needsReview) {
+  const keep = new Set(needsReview ? config.reviewers.map(name => name.toLowerCase()) : []);
   const managed = new Set(managedReviewerNames().map(name => name.toLowerCase()));
   const obsolete = [...managed].filter(name => !keep.has(name));
   const requested = (item.requested_reviewers || []).map(user => user.login)
@@ -791,6 +806,12 @@ async function reconcileReviewRouting(fullName, item, keepReviewers = []) {
     } catch (error) {
       console.warn('[review-request-remove]', fullName + '#' + item.number, error.message);
     }
+  }
+  if (!needsReview) {
+    const managedTeams = new Set((config.reviewerTeams || []).map(slug => slug.toLowerCase()));
+    const requestedTeams = (item.requested_teams || []).map(team => team.slug)
+      .filter(slug => managedTeams.has(slug.toLowerCase()));
+    await updateTeamReviewRequests(fullName, item.number, 'DELETE', requestedTeams);
   }
   if (assigned.length) {
     try {
@@ -1076,7 +1097,7 @@ export async function processPullRequest(repo, pr) {
     await removeLabel(fullName, pr.number, 'automerge');
     await removeLabel(fullName, pr.number, 'automerge-blocked');
     await disablePullRequestAutoMerge(fullName, fresh);
-    await reconcileReviewRouting(fullName, pr, config.reviewers || []);
+    await reconcileReviewRouting(fullName, pr, true);
     await assignHumans(fullName, pr, true);
     console.log('[human-review-required]', fullName + '#' + pr.number + ': reasons=' + uniqueReasons.join(',') + '; checks=' + checkState);
     return;
@@ -1085,7 +1106,6 @@ export async function processPullRequest(repo, pr) {
   // Low-risk changes stay out of the human-review queue. CodeRabbit continues independently.
   await removeLabel(fullName, pr.number, 'needs-review');
   await removeLabel(fullName, pr.number, 'automerge-blocked');
-  await reconcileReviewRouting(fullName, pr, []);
 
   const dependency = dependencyBot
     ? (risk.dependency || analyzeDependencyUpdate(pr, paths))
@@ -1094,15 +1114,26 @@ export async function processPullRequest(repo, pr) {
   if (dependencyBot && !dependency.eligible) {
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['needs-review']);
-    await reconcileReviewRouting(fullName, pr, config.reviewers || []);
+    await reconcileReviewRouting(fullName, pr, true);
     await assignHumans(fullName, pr, true);
     console.log('[human-review-required]', fullName + '#' + pr.number + ': Dependabot update is not eligible (' + dependency.reasons.join(',') + ')');
     return;
   }
 
+  const hasRequiredChecks = Array.isArray(profile?.requiredChecks) && profile.requiredChecks.length > 0;
+  if (freshAutoMergeCandidate && !hasRequiredChecks) {
+    await removeLabel(fullName, pr.number, 'automerge-pending');
+    await addLabels(fullName, pr.number, ['needs-review']);
+    await reconcileReviewRouting(fullName, pr, true);
+    await assignHumans(fullName, pr, true);
+    console.log('[human-review-required]', fullName + '#' + pr.number + ': no required CI checks are configured for this auto-merge path');
+    return;
+  }
+
+  await reconcileReviewRouting(fullName, pr, false);
+
   if (dependencyBot) {
-    if (profile?.autoMergeDependabot !== true ||
-        !Array.isArray(profile.requiredChecks) || profile.requiredChecks.length === 0) {
+    if (profile?.autoMergeDependabot !== true || !hasRequiredChecks) {
       await removeLabel(fullName, pr.number, 'automerge');
       await removeLabel(fullName, pr.number, 'automerge-pending');
       console.log('[auto-merge-disabled]', fullName + '#' + pr.number + ': repository is not explicitly opted in with required checks');
@@ -1114,15 +1145,6 @@ export async function processPullRequest(repo, pr) {
     await removeLabel(fullName, pr.number, optInLabel);
     await removeLabel(fullName, pr.number, 'automerge-pending');
     console.log('[triaged]', fullName + '#' + pr.number + ': repository-specific auto-merge opt-in is no longer present on the latest PR state; native Auto-merge disabled');
-    return;
-  }
-
-  if (!Array.isArray(profile?.requiredChecks) || profile.requiredChecks.length === 0) {
-    await removeLabel(fullName, pr.number, 'automerge-pending');
-    await addLabels(fullName, pr.number, ['needs-review']);
-    await reconcileReviewRouting(fullName, pr, config.reviewers || []);
-    await assignHumans(fullName, pr, true);
-    console.log('[human-review-required]', fullName + '#' + pr.number + ': no required CI checks are configured for this auto-merge path');
     return;
   }
 

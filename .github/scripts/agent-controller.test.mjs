@@ -869,8 +869,14 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
   const cases = [
     { name: 'both stale vetoes', labels: ['ci-failed', 'merge-conflict'], state: 'success' },
     { name: 'no prior vetoes', labels: [], state: 'success' },
+    { name: 'low-risk PR drops the managed team request', labels: [], state: 'success', teamRequested: true },
     { name: 'current CI failure', labels: ['ci-failed', 'merge-conflict'], state: 'failure', hold: true },
     { name: 'new CI failure', labels: [], state: 'failure', hold: true },
+    { name: 'Agent PR needing review', labels: [], state: 'failure', hold: true, author: 'ThanhNguyxnAgent[bot]' },
+    { name: 'maintainer PR requests only the team', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn' },
+    { name: 'maintainer PR retains the team request', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn', teamRequested: true },
+    { name: 'team request rejected', labels: [], state: 'failure', hold: true, rejectTeam: true },
+    { name: 'team already requested', labels: [], state: 'failure', hold: true, teamRequested: true },
     { name: 'current conflict', labels: ['ci-failed', 'merge-conflict'], state: 'success', conflict: true, hold: true },
     { name: 'new conflict', labels: [], state: 'success', conflict: true, hold: true },
     { name: 'pending checks clear stale CI veto', labels: ['ci-failed'], state: 'pending' },
@@ -878,7 +884,7 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
     { name: 'independent human veto', labels: ['ci-failed', 'merge-conflict', 'do-not-merge'], state: 'success', hold: true },
     { name: 'check lookup error fails closed', labels: ['ci-failed'], state: 'error', error: true }
   ];
-  for (const scenario of cases) await t.test(scenario.name, async () => {
+  for (const scenario of cases) await t.test(scenario.name, async subtest => {
     const originalFetch = globalThis.fetch;
     const originalToken = process.env.GH_TOKEN;
     process.env.GH_TOKEN = 'test-agent-token';
@@ -886,7 +892,8 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
     const pr = {
       number: 4322, node_id: 'PR_test', state: 'open', draft: false,
       title: 'Bump lodash from 4.17.20 to 4.17.21', body: '',
-      user: { login: 'dependabot[bot]' },
+      user: { login: scenario.author || 'dependabot[bot]' },
+      requested_teams: scenario.teamRequested ? [{ slug: 'owner' }, { slug: 'unmanaged' }] : [],
       labels: [...scenario.labels, 'needs-review'].map(name => ({ name })),
       head: { sha: 'a'.repeat(40) }, base: { ref: 'main' },
       mergeable: !scenario.conflict, mergeable_state: scenario.conflict ? 'dirty' : 'clean'
@@ -898,7 +905,9 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       let result = [];
       if (path.endsWith('/files')) result = [{ filename: 'package.json', status: 'modified' }];
       else if (path.endsWith('/pulls/4322')) result = pr;
-      else if (path.endsWith('/check-runs')) {
+      else if (path.endsWith('/requested_reviewers') && body?.team_reviewers && scenario.rejectTeam) {
+        return new Response(JSON.stringify({ message: 'Team does not have repository access' }), { status: 422 });
+      } else if (path.endsWith('/check-runs')) {
         if (scenario.error) return new Response(JSON.stringify({ message: 'check lookup failed' }), { status: 500 });
         result = { check_runs: scenario.state === 'missing' ? [] : [{
           name: 'verify / Node (Ubuntu)',
@@ -912,6 +921,7 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       return new Response(JSON.stringify(result), { status: 200 });
     };
     try {
+      const warn = scenario.rejectTeam ? subtest.mock.method(console, 'warn', () => {}) : null;
       const run = () => processPullRequest({ name: 'LayoutLingua', full_name: 'ThanhNguyxnOrg/LayoutLingua', default_branch: 'main' }, pr);
       if (scenario.error) await assert.rejects(run, /check lookup failed/);
       else await run();
@@ -921,6 +931,24 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       assert.equal(removedReview, !scenario.hold && !scenario.error);
       assert.equal(addedReview, Boolean(scenario.hold));
       assert.equal(enabled, scenario.state === 'success' && !scenario.hold);
+      const reviewRequests = requests.filter(r => r.path.endsWith('/requested_reviewers'));
+      const expectedRequests = [];
+      if (scenario.hold) {
+        if (scenario.author !== 'RealThanhNguyxn') {
+          expectedRequests.push({ method: 'POST', body: { reviewers: ['RealThanhNguyxn'] } });
+        }
+        if (!scenario.teamRequested) expectedRequests.push({ method: 'POST', body: { team_reviewers: ['owner'] } });
+      } else if (scenario.teamRequested) {
+        expectedRequests.push({ method: 'DELETE', body: { team_reviewers: ['owner'] } });
+      }
+      assert.deepEqual(reviewRequests.map(({ method, body }) => ({ method, body })), expectedRequests);
+      if (warn) {
+        const teamWarnings = warn.mock.calls.map(call => call.arguments)
+          .filter(([tag]) => tag === '[team-review-request]');
+        assert.deepEqual(teamWarnings, [
+          ['[team-review-request]', 'ThanhNguyxnOrg/LayoutLingua#4322', 'POST', 'owner', 'Team does not have repository access']
+        ]);
+      }
     } finally {
       globalThis.fetch = originalFetch;
       if (originalToken === undefined) delete process.env.GH_TOKEN;

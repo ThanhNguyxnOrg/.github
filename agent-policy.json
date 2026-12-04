@@ -5,6 +5,9 @@
   "reviewers": [
     "RealThanhNguyxn"
   ],
+  "reviewerTeams": [
+    "owner"
+  ],
   "labels": {
     "triageNeeded": {
       "color": "D4C5F9",
