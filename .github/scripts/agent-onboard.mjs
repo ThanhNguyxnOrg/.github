@@ -16,7 +16,9 @@ function regularManifestPaths(tree) {
 
 function cargoDirectories(manifests, warn) {
   if (!Object.keys(manifests).length) return [];
-  const { roots, skipped } = JSON.parse(execFileSync('python3', ['-c', `
+  let result;
+  try {
+    result = JSON.parse(execFileSync('python3', ['-c', `
 import json
 import posixpath
 import sys
@@ -31,32 +33,47 @@ for path, source in json.load(sys.stdin).items():
         manifests[PurePosixPath(path).parent] = tomllib.loads(source)
     except tomllib.TOMLDecodeError:
         skipped.append(path)
-workspaces = {path: data["workspace"] for path, data in manifests.items() if "workspace" in data}
+workspaces = {
+    path: data["workspace"] for path, data in manifests.items()
+    if isinstance(data.get("workspace"), dict)
+}
 unreadable_roots = {PurePosixPath(path).parent for path in skipped}
+workspace_candidates = workspaces.keys() | unreadable_roots
 roots = []
 for directory, data in manifests.items():
-    workspace = data.get("package", {}).get("workspace")
-    workspace_root = PurePosixPath(posixpath.normpath(directory / workspace)) if workspace else None
-    if workspace_root in unreadable_roots or any(parent in unreadable_roots for parent in directory.parents):
+    package = data.get("package")
+    workspace = package.get("workspace") if isinstance(package, dict) else None
+    workspace_root = (
+        PurePosixPath(posixpath.normpath(directory / workspace))
+        if isinstance(workspace, str) and workspace else None
+    )
+    if workspace_root in unreadable_roots:
         continue
     if directory not in workspaces:
         if workspace_root in workspaces:
             continue
-        ancestor = next((parent for parent in directory.parents if parent in workspaces), None)
+        ancestor = next((parent for parent in directory.parents if parent in workspace_candidates), None)
+        if ancestor in unreadable_roots:
+            continue
         if ancestor is not None:
             relative = directory.relative_to(ancestor)
             exclusions = workspaces[ancestor].get("exclude", [])
+            exclusions = exclusions if isinstance(exclusions, list) else []
             if not any(
                 fnmatchcase(path.as_posix(), pattern.removeprefix("./").rstrip("/"))
                 for path in (relative, *relative.parents) if path.parts
-                for pattern in exclusions
+                for pattern in exclusions if isinstance(pattern, str)
             ):
                 continue
     roots.append("/" if directory == PurePosixPath(".") else "/" + directory.as_posix())
 print(json.dumps({"roots": roots, "skipped": skipped}))
-`], { input: JSON.stringify(manifests), encoding: 'utf8' }));
-  for (const path of skipped) warn('Could not parse ' + path + '; skipping this Cargo manifest');
-  return roots;
+`], { input: JSON.stringify(manifests), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }));
+  } catch {
+    warn('Could not detect Cargo update directories; skipping Cargo entries');
+    return [];
+  }
+  for (const path of result.skipped) warn('Could not parse ' + path + '; skipping this Cargo manifest');
+  return result.roots;
 }
 
 export function renderDependabotConfig(tree, cargoManifests = {}, warn = console.warn) {
@@ -333,15 +350,20 @@ export async function onboardRepositories({
             log.log('[onboard-preserved] ' + fullName + ':.github/dependabot.yaml is repository-owned');
             continue;
           }
+          let cargoManifests = {};
+          const warn = message => log.warn('[onboard-warning] ' + fullName + ': ' + message);
           const paths = regularManifestPaths(result.tree);
-          const cargoManifests = {};
-          for (const { path, sha } of result.tree) {
-            if (!(path === 'Cargo.toml' || path.endsWith('/Cargo.toml')) || !paths.has(path)) continue;
-            const manifest = await request('/repos/' + fullName + '/git/blobs/' + encodeURIComponent(sha));
-            cargoManifests[path] = decodeExistingContent(manifest);
+          try {
+            for (const { path, sha } of result.tree) {
+              if (!(path === 'Cargo.toml' || path.endsWith('/Cargo.toml')) || !paths.has(path)) continue;
+              const manifest = await request('/repos/' + fullName + '/git/blobs/' + encodeURIComponent(sha));
+              cargoManifests[path] = decodeExistingContent(manifest);
+            }
+          } catch {
+            warn('Could not read Cargo manifests; skipping Cargo entries');
+            cargoManifests = {};
           }
-          content = renderDependabotConfig(result.tree, cargoManifests,
-            message => log.warn('[onboard-warning] ' + fullName + ': ' + message));
+          content = renderDependabotConfig(result.tree, cargoManifests, warn);
         }
 
         const action = decideWorkflowWrite(existing, content);

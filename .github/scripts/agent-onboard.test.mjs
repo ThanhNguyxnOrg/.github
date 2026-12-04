@@ -313,26 +313,47 @@ test('default onboarding creates and refreshes managed Dependabot config without
   }
 });
 
-test('unsupported Cargo TOML is warned about without blocking other update entries', () => {
-  const tree = [
-    'rust/invalid/Cargo.toml', 'rust/invalid/member/Cargo.toml', 'tools/external/Cargo.toml',
-    'rust/valid/Cargo.toml', 'package.json', 'go.mod'
-  ]
-    .map(path => ({ path, type: 'blob', mode: '100644' }));
-  const warnings = [];
-  const config = renderDependabotConfig(tree, {
-    'rust/invalid/Cargo.toml': '[package\n',
-    'rust/invalid/member/Cargo.toml': '[package]\nname = "member"\n',
-    'tools/external/Cargo.toml': '[package]\nname = "external"\nworkspace = "../../rust/invalid"\n',
-    'rust/valid/Cargo.toml': '[package]\nname = "valid"\n'
-  }, message => warnings.push(message));
-  assert.deepEqual(warnings, ['Could not parse rust/invalid/Cargo.toml; skipping this Cargo manifest']);
-  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/rust\/valid"/);
-  assert.match(config, /package-ecosystem: gomod/);
-  assert.match(config, /package-ecosystem: npm/);
-  assert.doesNotMatch(config, /rust\/invalid/);
-  assert.doesNotMatch(config, /tools\/external/);
-});
+const cargoPackage = '[package]\nname = "example"\n';
+const invalidCargoWorkspace = 'rust/invalid/Cargo.toml';
+for (const [name, manifests, expected, skipped = []] of [
+  ['preserves sibling packages and valid nested workspaces when a manifest cannot be parsed', {
+    [invalidCargoWorkspace]: '[workspace\n',
+    'rust/invalid/member/Cargo.toml': cargoPackage,
+    'rust/invalid/nested/Cargo.toml': '[workspace]\nmembers = ["member"]\n',
+    'rust/invalid/nested/member/Cargo.toml': cargoPackage,
+    'rust/valid/Cargo.toml': cargoPackage
+  }, ['/rust/invalid/nested', '/rust/valid'], [invalidCargoWorkspace]],
+  ['ignores non-string package.workspace values', {
+    'tools/Cargo.toml': cargoPackage + 'workspace = true\n',
+    'other/Cargo.toml': cargoPackage
+  }, ['/other', '/tools']],
+  ['includes crates beneath excluded parent directories', {
+    'Cargo.toml': '[workspace]\nexclude = ["examples"]\n',
+    'examples/nested/demo/Cargo.toml': cargoPackage
+  }, ['/', '/examples/nested/demo']],
+  ['skips packages that explicitly reference an unreadable workspace', {
+    [invalidCargoWorkspace]: '[workspace\n',
+    'tools/external/Cargo.toml': cargoPackage + 'workspace = "../../rust/invalid"\n',
+    'tools/valid/Cargo.toml': cargoPackage
+  }, ['/tools/valid'], [invalidCargoWorkspace]],
+  ['includes the MobiTether desktop crate without a lockfile', {
+    'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop/src-tauri"]\n',
+    'crates/mobitether-core/Cargo.toml': cargoPackage,
+    'apps/desktop/src-tauri/Cargo.toml': cargoPackage
+  }, ['/', '/apps/desktop/src-tauri']]
+]) {
+  test('managed Dependabot ' + name, () => {
+    const tree = [...Object.keys(manifests), 'package.json', 'go.mod']
+      .map(path => ({ path, type: 'blob', mode: '100644' }));
+    const warnings = [];
+    const config = renderDependabotConfig(tree, manifests, message => warnings.push(message));
+    assert.deepEqual(warnings, skipped.map(path => 'Could not parse ' + path + '; skipping this Cargo manifest'));
+    const cargo = config.match(/package-ecosystem: cargo\n    directories:\n((?:      - ".*"\n)+)/)?.[1];
+    assert.deepEqual([...cargo.matchAll(/- "(.*)"/g)].map(match => match[1]), expected);
+    assert.match(config, /package-ecosystem: gomod/);
+    assert.match(config, /package-ecosystem: npm/);
+  });
+}
 
 
 test('onboarding completion rejects failed writes and unresolved user-owned path conflicts', () => {
