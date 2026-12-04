@@ -233,26 +233,35 @@ test('scoped onboarding fails before API access when the target belongs to anoth
   assert.equal(calls, 0);
 });
 
-test('managed Dependabot discovers dependency roots without enrolling unlocked workspace members', () => {
+test('managed Dependabot includes standalone Cargo crates and omits workspace members', () => {
   const tree = [
     'Cargo.toml', 'crates/core/Cargo.toml', 'apps/desktop/package.json', 'apps/desktop/pnpm-lock.yaml',
+    'apps/desktop/src-tauri/Cargo.toml', 'tools/rust/Cargo.toml', 'tools/rust/crates/worker/Cargo.toml',
     'tools/py/requirements.txt', 'tools/py/pyproject.toml', 'tools/go/go.mod',
     'tools/bun/package.json', 'tools/bun/bun.lock'
   ].map(path => ({ path, type: 'blob', mode: '100644' }));
-  const config = renderDependabotConfig(tree);
+  const cargoManifests = {
+    'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop/src-tauri", "tools/rust"]\n',
+    'crates/core/Cargo.toml': '[package]\nname = "core"\n',
+    'apps/desktop/src-tauri/Cargo.toml': '[package]\nname = "desktop"\n',
+    'tools/rust/Cargo.toml': '[workspace]\nmembers = ["crates/*"]\n',
+    'tools/rust/crates/worker/Cargo.toml': '[package]\nname = "worker"\n'
+  };
+  const config = renderDependabotConfig(tree, cargoManifests);
   assert.ok(config.startsWith(MANAGED_MARKER + '\nversion: 2\n'));
-  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/"/);
+  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/"\n      - "\/apps\/desktop\/src-tauri"\n      - "\/tools\/rust"\n    schedule:/);
   assert.match(config, /package-ecosystem: npm\n    directories:\n      - "\/apps\/desktop"/);
   assert.match(config, /package-ecosystem: gomod\n    directories:\n      - "\/tools\/go"/);
   assert.match(config, /package-ecosystem: pip\n    directories:\n      - "\/tools\/py"\n    schedule:/);
-  assert.doesNotMatch(config, /crates\/core|tools\/bun/);
+  assert.doesNotMatch(config, /crates\/core|crates\/worker|tools\/bun/);
   assert.ok(config.includes('dependency-name: "ThanhNguyxnOrg/.github/*"'));
 });
 
 test('default onboarding creates and refreshes managed Dependabot config without replacing custom configs', async () => {
   const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'trunk' };
-  const tree = { tree: [{ path: 'Cargo.toml', type: 'blob', mode: '100644' }] };
-  const desired = renderDependabotConfig(tree.tree);
+  const tree = { tree: [{ path: 'Cargo.toml', type: 'blob', mode: '100644', sha: 'cargo-sha' }] };
+  const manifest = '[package]\nname = "demo"\n';
+  const desired = renderDependabotConfig(tree.tree, { 'Cargo.toml': manifest });
   for (const [current, legacy, expected] of [
     [null, false, 'created'],
     [MANAGED_MARKER + '\nversion: 2\n', false, 'updated'],
@@ -267,6 +276,9 @@ test('default onboarding creates and refreshes managed Dependabot config without
       if (url.endsWith('/git/trees/trunk?recursive=1')) {
         assert.ok(!current || current.startsWith(MANAGED_MARKER));
         return json(legacy ? { tree: [{ path: '.github/dependabot.yaml' }] } : tree);
+      }
+      if (url.endsWith('/git/blobs/cargo-sha')) {
+        return json({ encoding: 'base64', content: Buffer.from(manifest).toString('base64') });
       }
       if (url.endsWith('/contents/.github/dependabot.yml?ref=trunk')) {
         return current ? json({ content: current, sha: 'existing-blob' }) : json({}, 404);
