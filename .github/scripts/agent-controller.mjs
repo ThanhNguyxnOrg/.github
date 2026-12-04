@@ -9,8 +9,13 @@ const API_VERSION = '2022-11-28';
 const config = JSON.parse(fs.readFileSync(new URL('../../agent-policy.json', import.meta.url), 'utf8'));
 
 class GitHubError extends Error {
-  constructor(status, message, path) {
-    super(message);
+  constructor(status, message, path, errors) {
+    const details = Array.isArray(errors) ? errors.map(error => {
+      if (typeof error === 'string') return error;
+      const field = [error?.resource, error?.field].filter(Boolean).join('.');
+      return [field, error?.code, error?.message].filter(Boolean).join(': ');
+    }).filter(Boolean).join('; ') : '';
+    super(details ? message + ': ' + details : message);
     this.status = status;
     this.path = path;
   }
@@ -37,7 +42,7 @@ async function request(path, options = {}) {
   }
   if (!response.ok) {
     const message = (data && data.message) || response.statusText || 'GitHub API request failed';
-    throw new GitHubError(response.status, message, path);
+    throw new GitHubError(response.status, message, path, data?.errors);
   }
   return data;
 }

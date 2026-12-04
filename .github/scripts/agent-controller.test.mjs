@@ -906,7 +906,13 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       if (path.endsWith('/files')) result = [{ filename: 'package.json', status: 'modified' }];
       else if (path.endsWith('/pulls/4322')) result = pr;
       else if (path.endsWith('/requested_reviewers') && body?.team_reviewers && scenario.rejectTeam) {
-        return new Response(JSON.stringify({ message: 'Team does not have repository access' }), { status: 422 });
+        return new Response(JSON.stringify({
+          message: 'Validation Failed',
+          errors: [
+            "Could not resolve to a node with the global id of 'T_test'.",
+            { resource: 'PullRequest', field: 'team_reviewers', code: 'invalid' }
+          ]
+        }), { status: 422 });
       } else if (path.endsWith('/check-runs')) {
         if (scenario.error) return new Response(JSON.stringify({ message: 'check lookup failed' }), { status: 500 });
         result = { check_runs: scenario.state === 'missing' ? [] : [{
@@ -946,7 +952,9 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
         const teamWarnings = warn.mock.calls.map(call => call.arguments)
           .filter(([tag]) => tag === '[team-review-request]');
         assert.deepEqual(teamWarnings, [
-          ['[team-review-request]', 'ThanhNguyxnOrg/LayoutLingua#4322', 'POST', 'owner', 'Team does not have repository access']
+          ['[team-review-request]', 'ThanhNguyxnOrg/LayoutLingua#4322', 'POST', 'owner',
+            "Validation Failed: Could not resolve to a node with the global id of 'T_test'.; " +
+            'PullRequest.team_reviewers: invalid']
         ]);
       }
     } finally {

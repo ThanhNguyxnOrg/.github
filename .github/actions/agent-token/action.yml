@@ -55,6 +55,7 @@ runs:
         repositories: ${{ inputs.repositories }}
         permission-contents: read
         permission-issues: write
+        permission-members: read
         permission-pull-requests: write
         permission-checks: read
         permission-statuses: read
@@ -69,6 +70,7 @@ runs:
         repositories: ${{ inputs.repositories }}
         permission-contents: write
         permission-issues: write
+        permission-members: read
         permission-pull-requests: write
         permission-discussions: write
         permission-checks: read
