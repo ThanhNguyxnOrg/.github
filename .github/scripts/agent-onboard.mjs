@@ -312,6 +312,7 @@ export async function onboardRepositories({
     created: 0,
     updated: 0,
     unchanged: 0,
+    warned: 0,
     conflicts: 0,
     failed: 0,
     settingsUpdated: 0,
@@ -338,6 +339,7 @@ export async function onboardRepositories({
         }
 
         let content = file.content;
+        let warned = false;
         if (file.path === DEPENDABOT_PATH) {
           if (existing && !decodeExistingContent(existing).startsWith(MANAGED_MARKER)) {
             log.log('[onboard-preserved] ' + fullName + ':' + file.path + ' is repository-owned');
@@ -351,7 +353,10 @@ export async function onboardRepositories({
             continue;
           }
           let cargoManifests = {};
-          const warn = message => log.warn('[onboard-warning] ' + fullName + ': ' + message);
+          const warn = message => {
+            warned = true;
+            log.warn('[onboard-warning] ' + fullName + ': ' + message);
+          };
           const paths = regularManifestPaths(result.tree);
           try {
             for (const { path, sha } of result.tree) {
@@ -364,6 +369,12 @@ export async function onboardRepositories({
             cargoManifests = {};
           }
           content = renderDependabotConfig(result.tree, cargoManifests, warn);
+          if (warned && existing) {
+            summary.warned += 1;
+            log.warn('[onboard-warning] ' + fullName + ':' + file.path + ' left unchanged because Cargo discovery was incomplete');
+            continue;
+          }
+          if (warned) content = renderDependabotConfig(result.tree);
         }
 
         const action = decideWorkflowWrite(existing, content);
@@ -386,8 +397,13 @@ export async function onboardRepositories({
         };
         if (action === 'update') body.sha = existing.sha;
         await request(contentsPath, { method: 'PUT', body });
-        summary[action === 'create' ? 'created' : 'updated'] += 1;
-        log.log('[onboard-' + action + '] ' + fullName + ':' + file.path);
+        if (warned) {
+          summary.warned += 1;
+          log.warn('[onboard-warning] ' + fullName + ':' + file.path + ' created without Cargo entries');
+        } else {
+          summary[action === 'create' ? 'created' : 'updated'] += 1;
+          log.log('[onboard-' + action + '] ' + fullName + ':' + file.path);
+        }
       } catch (error) {
         summary.failed += 1;
         log.warn('[onboard-error] ' + fullName + ':' + file.path + ' ' + error.message);

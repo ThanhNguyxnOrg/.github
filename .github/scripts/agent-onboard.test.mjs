@@ -79,6 +79,7 @@ test('onboarding writes both managed templates to each eligible default branch',
     created: 2,
     updated: 0,
     unchanged: 0,
+    warned: 0,
     conflicts: 0,
     failed: 0,
     settingsUpdated: 0,
@@ -205,6 +206,7 @@ test('scoped onboarding only fetches and writes the requested organization repos
     created: 2,
     updated: 0,
     unchanged: 0,
+    warned: 0,
     conflicts: 0,
     failed: 0,
     settingsUpdated: 0,
@@ -314,6 +316,55 @@ test('default onboarding creates and refreshes managed Dependabot config without
 });
 
 const cargoPackage = '[package]\nname = "example"\n';
+test('incomplete Cargo discovery preserves managed config or creates a non-Cargo fallback', async () => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'trunk' };
+  const tree = [
+    { path: 'Cargo.toml', type: 'blob', mode: '100644', sha: 'root' },
+    { path: 'tools/Cargo.toml', type: 'blob', mode: '100644', sha: 'tools' },
+    { path: 'go.mod', type: 'blob', mode: '100644' }
+  ];
+  const existing = renderDependabotConfig(tree, { 'Cargo.toml': cargoPackage, 'tools/Cargo.toml': cargoPackage });
+  for (const fetchFails of [false, true]) {
+    for (const hasExisting of [false, true]) {
+      const warnings = [];
+      const writes = [];
+      const summary = await onboardRepositories({
+        token: 'test-token', targetRepository: repo.full_name, workflows: [],
+        log: { log() {}, warn(message) { warnings.push(message); } },
+        fetchImpl: async (url, options) => {
+          if (url.endsWith('/repos/' + repo.full_name)) return Response.json(repo);
+          if (url.endsWith('/git/trees/trunk?recursive=1')) return Response.json({ tree });
+          if (url.endsWith('/git/blobs/root')) {
+            return fetchFails ? Response.json({}, { status: 500 }) : Response.json({ content: '[package\n' });
+          }
+          if (url.endsWith('/git/blobs/tools')) return Response.json({ content: cargoPackage });
+          if (url.endsWith('/contents/.github/dependabot.yml?ref=trunk')) {
+            return hasExisting ? Response.json({ content: existing, sha: 'config-sha' }) : Response.json({}, { status: 404 });
+          }
+          assert.ok(url.endsWith('/contents/.github/dependabot.yml'), url);
+          assert.equal(options.method, 'PUT');
+          writes.push(JSON.parse(options.body));
+          return Response.json({});
+        }
+      });
+      assert.equal(summary.warned, 1);
+      assert.equal(summary.updated + summary.created + summary.unchanged + summary.failed, 0);
+      assert.match(warnings[0], fetchFails ? /Could not read Cargo manifests/ : /Could not parse Cargo.toml/);
+      if (hasExisting) {
+        assert.deepEqual(writes, []);
+        assert.match(warnings[1], /left unchanged/);
+      } else {
+        assert.equal(writes.length, 1);
+        assert.equal(writes[0].sha, undefined);
+        const content = Buffer.from(writes[0].content, 'base64').toString();
+        assert.match(content, /package-ecosystem: gomod/);
+        assert.doesNotMatch(content, /package-ecosystem: cargo/);
+        assert.match(warnings[1], /created without Cargo entries/);
+      }
+    }
+  }
+});
+
 const invalidCargoWorkspace = 'rust/invalid/Cargo.toml';
 for (const [name, manifests, expected, skipped = []] of [
   ['preserves sibling packages and valid nested workspaces when a manifest cannot be parsed', {
