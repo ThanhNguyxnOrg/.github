@@ -100,3 +100,27 @@ test('excluded repositories explain why automatic releases are disabled', () => 
     assert.ok(typeof reason === 'string' && reason.trim().length > 10, name + ' needs a useful exclusion reason');
   }
 });
+
+test('MobiTether prepares v0.1.0 and leaves publication to the controller', () => {
+  const rule = policy.repositories.MobiTether;
+  assert.equal(policy.excluded.MobiTether, undefined);
+  assert.equal(rule.uploadToDraftOnly, true);
+  assert.equal(rule.requireSuccessfulChecks, true);
+  assert.equal(rule.releaseWorkflowName, 'Release Binaries & Desktop Installers');
+  assert.equal(bumpSemver(rule.initialVersion, highestReleaseLevel([{ message: 'feat: add desktop workbench' }])), '0.1.0');
+  assert.equal(rule.requiredAssets.length, 10);
+  assert.equal(new Set(rule.requiredAssets).size, 10);
+  const fixtures = {
+    'Cargo.toml': '[workspace.package]\nversion = "0.1.0"\n\n[workspace.dependencies]\nfoo = { version = "1.0" }\n',
+    'apps/desktop/package.json': '{"version":"0.1.0"}',
+    'apps/desktop/src-tauri/Cargo.toml': '[package]\nname = "mobitether-desktop"\nversion = "0.1.0"\n',
+    'apps/desktop/src-tauri/tauri.conf.json': '{"version":"0.1.0"}'
+  };
+  assert.deepEqual(rule.versionFiles.map(file => file.path).sort(), Object.keys(fixtures).sort());
+  for (const file of rule.versionFiles) {
+    const source = fixtures[file.path];
+    const updated = applyVersionFile(file, source, '0.2.0');
+    if (file.kind === 'json') assert.equal(JSON.parse(updated).version, '0.2.0');
+    else assert.equal(updated, source.replace('version = "0.1.0"', 'version = "0.2.0"'));
+  }
+});

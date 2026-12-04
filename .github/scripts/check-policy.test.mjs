@@ -49,6 +49,25 @@ test('every required check must be present and successful', () => {
   assert.deepEqual(evaluateRequiredChecks(checks, {}, ['unit tests', 'build']).missing, ['build']);
 });
 
+test('MobiTether and Chess on Glass require their verified GitHub Actions CI jobs', () => {
+  const checks = {
+    MobiTether: [
+      'Rust Core, CLI & Oracle (ubuntu-latest)',
+      'Rust Core, CLI & Oracle (macos-latest)',
+      'Rust Core, CLI & Oracle (windows-latest)',
+      'Python mitmproxy Addon Tests',
+      'Desktop Frontend Build',
+      'Tauri 2 Rust Backend Check (macOS)'
+    ],
+    'chess-on-glass': ['verify (ubuntu-latest)', 'verify (macos-latest)', 'verify (windows-latest)']
+  };
+  for (const [repo, names] of Object.entries(checks)) {
+    const profile = getRepositoryProfile(repo);
+    assert.equal(profile.autoMergeDependabot, true);
+    assert.deepEqual(profile.requiredChecks, names.map(name => ({ name, appSlug: 'github-actions' })));
+  }
+});
+
 test('missing policy is unconfigured rather than implicitly green', () => {
   assert.equal(evaluateRequiredChecks([{ name: 'build', status: 'completed', conclusion: 'success' }], {}, []).state, 'unconfigured');
 });
@@ -176,7 +195,7 @@ test('CI profiles match the real project gates and quarantine known failing or o
     'test (windows-latest, 3.10)', 'test (windows-latest, 3.11)', 'test (windows-latest, 3.12)',
     'test (macos-latest, 3.10)', 'test (macos-latest, 3.11)', 'test (macos-latest, 3.12)',
   ]);
-  assert.deepEqual(getRepositoryProfile('chess-on-glass').requiredChecks, [],
+  assert.deepEqual(getRepositoryProfile('unregistered-repo').requiredChecks, [],
     'repositories without mapped CI checks remain ineligible for auto-merge');
   assert.deepEqual(getRepositoryProfile('PurgeKit').requiredChecks, [
     'frontend / Frontend (Svelte & TypeScript)',
