@@ -32,11 +32,15 @@ for path, source in json.load(sys.stdin).items():
     except tomllib.TOMLDecodeError:
         skipped.append(path)
 workspaces = {path: data["workspace"] for path, data in manifests.items() if "workspace" in data}
+unreadable_roots = {PurePosixPath(path).parent for path in skipped}
 roots = []
 for directory, data in manifests.items():
     workspace = data.get("package", {}).get("workspace")
+    workspace_root = PurePosixPath(posixpath.normpath(directory / workspace)) if workspace else None
+    if workspace_root in unreadable_roots or any(parent in unreadable_roots for parent in directory.parents):
+        continue
     if directory not in workspaces:
-        if workspace and PurePosixPath(posixpath.normpath(directory / workspace)) in workspaces:
+        if workspace_root in workspaces:
             continue
         ancestor = next((parent for parent in directory.parents if parent in workspaces), None)
         if ancestor is not None:

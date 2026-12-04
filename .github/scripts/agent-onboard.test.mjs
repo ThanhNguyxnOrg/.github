@@ -314,11 +314,16 @@ test('default onboarding creates and refreshes managed Dependabot config without
 });
 
 test('unsupported Cargo TOML is warned about without blocking other update entries', () => {
-  const tree = ['rust/invalid/Cargo.toml', 'rust/valid/Cargo.toml', 'package.json', 'go.mod']
+  const tree = [
+    'rust/invalid/Cargo.toml', 'rust/invalid/member/Cargo.toml', 'tools/external/Cargo.toml',
+    'rust/valid/Cargo.toml', 'package.json', 'go.mod'
+  ]
     .map(path => ({ path, type: 'blob', mode: '100644' }));
   const warnings = [];
   const config = renderDependabotConfig(tree, {
     'rust/invalid/Cargo.toml': '[package\n',
+    'rust/invalid/member/Cargo.toml': '[package]\nname = "member"\n',
+    'tools/external/Cargo.toml': '[package]\nname = "external"\nworkspace = "../../rust/invalid"\n',
     'rust/valid/Cargo.toml': '[package]\nname = "valid"\n'
   }, message => warnings.push(message));
   assert.deepEqual(warnings, ['Could not parse rust/invalid/Cargo.toml; skipping this Cargo manifest']);
@@ -326,6 +331,7 @@ test('unsupported Cargo TOML is warned about without blocking other update entri
   assert.match(config, /package-ecosystem: gomod/);
   assert.match(config, /package-ecosystem: npm/);
   assert.doesNotMatch(config, /rust\/invalid/);
+  assert.doesNotMatch(config, /tools\/external/);
 });
 
 
