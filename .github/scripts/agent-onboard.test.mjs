@@ -7,7 +7,8 @@ import {
   isEligibleRepository,
   normalizeTargetRepository,
   ensureRepositoryAutoMerge,
-  onboardRepositories
+  onboardRepositories,
+  renderDependabotConfig
 } from './agent-onboard.mjs';
 
 const quietLog = { log() {}, warn() {} };
@@ -65,6 +66,7 @@ test('onboarding writes both managed templates to each eligible default branch',
     token: 'test-token',
     organization: 'ThanhNguyxnOrg',
     fetchImpl,
+    manageDependabot: false,
     workflows: [
       { path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\nname: signal\n' },
       { path: '.github/workflows/agent-pr-worker.yml', content: MANAGED_MARKER + '\nname: worker\n' }
@@ -110,6 +112,7 @@ test('onboarding reports a custom-file conflict without overwriting it', async (
   const summary = await onboardRepositories({
     token: 'test-token',
     fetchImpl,
+    manageDependabot: false,
     workflows: [{ path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\nname: signal\n' }],
     log: quietLog
   });
@@ -144,6 +147,7 @@ test('onboarding reports failed writes so the controller can fail visibly', asyn
   const summary = await onboardRepositories({
     token: 'test-token',
     fetchImpl,
+    manageDependabot: false,
     workflows: [{ path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\\nname: signal\\n' }],
     log: quietLog
   });
@@ -188,6 +192,7 @@ test('scoped onboarding only fetches and writes the requested organization repos
     organization: 'ThanhNguyxnOrg',
     targetRepository: 'ThanhNguyxnOrg/demo',
     fetchImpl,
+    manageDependabot: false,
     workflows: [
       { path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\\nname: signal\\n' },
       { path: '.github/workflows/agent-pr-worker.yml', content: MANAGED_MARKER + '\\nname: worker\\n' }
@@ -228,10 +233,76 @@ test('scoped onboarding fails before API access when the target belongs to anoth
   assert.equal(calls, 0);
 });
 
+test('managed Dependabot discovers dependency roots without enrolling unlocked workspace members', () => {
+  const tree = [
+    'Cargo.toml', 'crates/core/Cargo.toml', 'apps/desktop/package.json', 'apps/desktop/pnpm-lock.yaml',
+    'tools/py/requirements.txt', 'tools/py/pyproject.toml', 'tools/go/go.mod',
+    'tools/bun/package.json', 'tools/bun/bun.lock'
+  ].map(path => ({ path, type: 'blob', mode: '100644' }));
+  const config = renderDependabotConfig(tree);
+  assert.ok(config.startsWith(MANAGED_MARKER + '\nversion: 2\n'));
+  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/"/);
+  assert.match(config, /package-ecosystem: npm\n    directories:\n      - "\/apps\/desktop"/);
+  assert.match(config, /package-ecosystem: gomod\n    directories:\n      - "\/tools\/go"/);
+  assert.match(config, /package-ecosystem: pip\n    directories:\n      - "\/tools\/py"\n    schedule:/);
+  assert.doesNotMatch(config, /crates\/core|tools\/bun/);
+  assert.ok(config.includes('dependency-name: "ThanhNguyxnOrg/.github/*"'));
+});
+
+test('default onboarding creates and refreshes managed Dependabot config without replacing custom configs', async () => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'trunk' };
+  const tree = { tree: [{ path: 'Cargo.toml', type: 'blob', mode: '100644' }] };
+  const desired = renderDependabotConfig(tree.tree);
+  for (const [current, legacy, expected] of [
+    [null, false, 'created'],
+    [MANAGED_MARKER + '\nversion: 2\n', false, 'updated'],
+    [desired, false, 'unchanged'],
+    ['# custom config\nversion: 2\n', false, null],
+    [null, true, null]
+  ]) {
+    const writes = [];
+    const fetchImpl = async (url, options) => {
+      const json = (body, status = 200) => Response.json(body, { status });
+      if (url.endsWith('/repos/ThanhNguyxnOrg/demo')) return json(repo);
+      if (url.endsWith('/git/trees/trunk?recursive=1')) {
+        assert.ok(!current || current.startsWith(MANAGED_MARKER));
+        return json(legacy ? { tree: [{ path: '.github/dependabot.yaml' }] } : tree);
+      }
+      if (url.endsWith('/contents/.github/dependabot.yml?ref=trunk')) {
+        return current ? json({ content: current, sha: 'existing-blob' }) : json({}, 404);
+      }
+      assert.ok(url.endsWith('/contents/.github/dependabot.yml'), url);
+      assert.equal(options.method, 'PUT');
+      writes.push(JSON.parse(options.body));
+      return json({});
+    };
+
+    const summary = await onboardRepositories({
+      token: 'test-token',
+      targetRepository: repo.full_name,
+      fetchImpl,
+      workflows: [],
+      log: quietLog
+    });
+    assert.equal(summary.failed, 0);
+    assert.equal(summary.conflicts, 0);
+    if (expected) assert.equal(summary[expected], 1);
+    if (expected === 'created' || expected === 'updated') {
+      assert.equal(writes.length, 1);
+      assert.equal(writes[0].branch, 'trunk');
+      assert.doesNotMatch(writes[0].message, /skip ci/);
+      assert.equal(writes[0].sha, expected === 'updated' ? 'existing-blob' : undefined);
+      assert.equal(Buffer.from(writes[0].content, 'base64').toString(), desired);
+    } else {
+      assert.deepEqual(writes, []);
+    }
+  }
+});
+
 
 test('onboarding completion rejects failed writes and unresolved user-owned path conflicts', () => {
   assert.doesNotThrow(() => assertOnboardingSuccess({ failed: 0, conflicts: 0 }));
-  assert.throws(() => assertOnboardingSuccess({ failed: 1, conflicts: 0 }), /failed for 1 managed workflow write/);
+  assert.throws(() => assertOnboardingSuccess({ failed: 1, conflicts: 0 }), /failed for 1 managed file operation/);
   assert.throws(() => assertOnboardingSuccess({ failed: 0, conflicts: 2 }), /2 repository workflow conflict/);
   assert.throws(() => assertOnboardingSuccess({ failed: 0, conflicts: 0, settingsFailed: 1 }), /Repository settings sync failed/);
   assert.throws(() => assertOnboardingSuccess({ failed: 0, conflicts: 0, settingsSkipped: 1 }), /Repository settings sync was skipped/);

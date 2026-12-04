@@ -554,6 +554,6 @@
     "AFTERFRAME-THE-LAST-LOOP": "Game project is in active development and has no release packaging workflow or agreed ship targets yet. Keep automatic releases disabled until desktop/game distribution targets are defined.",
     "chess-on-glass": "Project has no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
     "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract.",
-    "MobiTether": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
+    "MobiTether": "The current tag workflow publishes CLI archives and creates Tauri installer drafts independently. Keep central releases disabled until a build-only adapter and validated installer asset manifest are in place."
   }
 }
