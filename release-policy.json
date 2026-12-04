@@ -555,7 +555,9 @@
           "path": "apps/desktop/package.json",
           "kind": "json",
           "jsonPaths": [
-            ["version"]
+            [
+              "version"
+            ]
           ]
         },
         {
@@ -568,7 +570,9 @@
           "path": "apps/desktop/src-tauri/tauri.conf.json",
           "kind": "json",
           "jsonPaths": [
-            ["version"]
+            [
+              "version"
+            ]
           ]
         }
       ],

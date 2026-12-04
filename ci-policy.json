@@ -262,9 +262,18 @@
     "chess-on-glass": {
       "defaultBranch": "main",
       "requiredChecks": [
-        { "name": "verify (ubuntu-latest)", "appSlug": "github-actions" },
-        { "name": "verify (macos-latest)", "appSlug": "github-actions" },
-        { "name": "verify (windows-latest)", "appSlug": "github-actions" }
+        {
+          "name": "verify (ubuntu-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "verify (macos-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "verify (windows-latest)",
+          "appSlug": "github-actions"
+        }
       ]
     },
     "chromadna": {
@@ -294,12 +303,30 @@
     "MobiTether": {
       "defaultBranch": "main",
       "requiredChecks": [
-        { "name": "Rust Core, CLI & Oracle (ubuntu-latest)", "appSlug": "github-actions" },
-        { "name": "Rust Core, CLI & Oracle (macos-latest)", "appSlug": "github-actions" },
-        { "name": "Rust Core, CLI & Oracle (windows-latest)", "appSlug": "github-actions" },
-        { "name": "Python mitmproxy Addon Tests", "appSlug": "github-actions" },
-        { "name": "Desktop Frontend Build", "appSlug": "github-actions" },
-        { "name": "Tauri 2 Rust Backend Check (macOS)", "appSlug": "github-actions" }
+        {
+          "name": "Rust Core, CLI & Oracle (ubuntu-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Rust Core, CLI & Oracle (macos-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Rust Core, CLI & Oracle (windows-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Python mitmproxy Addon Tests",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Desktop Frontend Build",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Tauri 2 Rust Backend Check (macOS)",
+          "appSlug": "github-actions"
+        }
       ]
     }
   }
