@@ -872,7 +872,9 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
     { name: 'low-risk PR drops the managed team request', labels: [], state: 'success', teamRequested: true },
     { name: 'current CI failure', labels: ['ci-failed', 'merge-conflict'], state: 'failure', hold: true },
     { name: 'new CI failure', labels: [], state: 'failure', hold: true },
-    { name: 'Agent PR needing review', labels: [], state: 'failure', hold: true, agent: true },
+    { name: 'Agent PR needing review', labels: [], state: 'failure', hold: true, author: 'ThanhNguyxnAgent[bot]' },
+    { name: 'maintainer PR requests only the team', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn' },
+    { name: 'maintainer PR retains the team request', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn', teamRequested: true },
     { name: 'team request rejected', labels: [], state: 'failure', hold: true, rejectTeam: true },
     { name: 'team already requested', labels: [], state: 'failure', hold: true, teamRequested: true },
     { name: 'current conflict', labels: ['ci-failed', 'merge-conflict'], state: 'success', conflict: true, hold: true },
@@ -890,7 +892,7 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
     const pr = {
       number: 4322, node_id: 'PR_test', state: 'open', draft: false,
       title: 'Bump lodash from 4.17.20 to 4.17.21', body: '',
-      user: { login: scenario.agent ? 'ThanhNguyxnAgent[bot]' : 'dependabot[bot]' },
+      user: { login: scenario.author || 'dependabot[bot]' },
       requested_teams: scenario.teamRequested ? [{ slug: 'owner' }, { slug: 'unmanaged' }] : [],
       labels: [...scenario.labels, 'needs-review'].map(name => ({ name })),
       head: { sha: 'a'.repeat(40) }, base: { ref: 'main' },
@@ -932,7 +934,9 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       const reviewRequests = requests.filter(r => r.path.endsWith('/requested_reviewers'));
       const expectedRequests = [];
       if (scenario.hold) {
-        expectedRequests.push({ method: 'POST', body: { reviewers: ['RealThanhNguyxn'] } });
+        if (scenario.author !== 'RealThanhNguyxn') {
+          expectedRequests.push({ method: 'POST', body: { reviewers: ['RealThanhNguyxn'] } });
+        }
         if (!scenario.teamRequested) expectedRequests.push({ method: 'POST', body: { team_reviewers: ['owner'] } });
       } else if (scenario.teamRequested) {
         expectedRequests.push({ method: 'DELETE', body: { team_reviewers: ['owner'] } });
