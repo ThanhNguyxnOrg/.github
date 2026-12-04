@@ -740,10 +740,6 @@ async function addLabels(fullName, number, labelNames) {
   });
 }
 
-function reviewersFor(login) {
-  return config.reviewers.filter(name => name.toLowerCase() !== String(login || '').toLowerCase());
-}
-
 async function updateTeamReviewRequests(fullName, number, method, teams) {
   if (!teams.length) return;
   try {
@@ -757,9 +753,10 @@ async function updateTeamReviewRequests(fullName, number, method, teams) {
 }
 
 async function assignHumans(fullName, item, isPullRequest) {
-  const reviewers = reviewersFor(item.user?.login);
-  const currentAssignees = new Set((item.assignees || []).map(user => user.login));
-  const assignees = reviewers.filter(name => !currentAssignees.has(name));
+  const author = String(item.user?.login || '').toLowerCase();
+  const currentAssignees = new Set((item.assignees || []).map(user => user.login.toLowerCase()));
+  const assignees = config.assignees.filter(name =>
+    name.toLowerCase() !== author && !currentAssignees.has(name.toLowerCase()));
   if (assignees.length) {
     try {
       await request('/repos/' + fullName + '/issues/' + item.number + '/assignees', {
@@ -771,37 +768,16 @@ async function assignHumans(fullName, item, isPullRequest) {
     }
   }
   if (isPullRequest) {
-    const alreadyRequested = new Set((item.requested_reviewers || []).map(user => user.login));
-    const missing = reviewers.filter(name => !alreadyRequested.has(name));
-    if (missing.length) {
-      try {
-        await request('/repos/' + fullName + '/pulls/' + item.number + '/requested_reviewers', {
-          method: 'POST',
-          body: { reviewers: missing }
-        });
-      } catch (error) {
-        console.warn('[review-request]', fullName + '#' + item.number, error.message);
-      }
-    }
     const requestedTeams = new Set((item.requested_teams || []).map(team => team.slug.toLowerCase()));
     const missingTeams = (config.reviewerTeams || []).filter(slug => !requestedTeams.has(slug.toLowerCase()));
     await updateTeamReviewRequests(fullName, item.number, 'POST', missingTeams);
   }
 }
 
-
-function managedReviewerNames() {
-  return [...new Set([...(config.reviewers || []), ...(config.legacyReviewers || [])])];
-}
-
 async function reconcileReviewRouting(fullName, item, needsReview) {
-  const keep = new Set(needsReview ? config.reviewers.map(name => name.toLowerCase()) : []);
-  const managed = new Set(managedReviewerNames().map(name => name.toLowerCase()));
-  const obsolete = [...managed].filter(name => !keep.has(name));
+  const legacyReviewers = new Set((config.legacyReviewers || []).map(name => name.toLowerCase()));
   const requested = (item.requested_reviewers || []).map(user => user.login)
-    .filter(name => obsolete.includes(name.toLowerCase()));
-  const assigned = (item.assignees || []).map(user => user.login)
-    .filter(name => obsolete.includes(name.toLowerCase()));
+    .filter(name => legacyReviewers.has(name.toLowerCase()));
 
   if (requested.length) {
     try {
@@ -817,14 +793,18 @@ async function reconcileReviewRouting(fullName, item, needsReview) {
     const requestedTeams = (item.requested_teams || []).map(team => team.slug)
       .filter(slug => managedTeams.has(slug.toLowerCase()));
     await updateTeamReviewRequests(fullName, item.number, 'DELETE', requestedTeams);
-  }
-  if (assigned.length) {
-    try {
-      await request('/repos/' + fullName + '/issues/' + item.number + '/assignees', {
-        method: 'DELETE', body: { assignees: assigned }
-      });
-    } catch (error) {
-      console.warn('[assignee-remove]', fullName + '#' + item.number, error.message);
+
+    const managedAssignees = new Set(config.assignees.map(name => name.toLowerCase()));
+    const assigned = (item.assignees || []).map(user => user.login)
+      .filter(name => managedAssignees.has(name.toLowerCase()));
+    if (assigned.length) {
+      try {
+        await request('/repos/' + fullName + '/issues/' + item.number + '/assignees', {
+          method: 'DELETE', body: { assignees: assigned }
+        });
+      } catch (error) {
+        console.warn('[assignee-remove]', fullName + '#' + item.number, error.message);
+      }
     }
   }
 }

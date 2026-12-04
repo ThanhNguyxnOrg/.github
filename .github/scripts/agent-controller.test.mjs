@@ -869,12 +869,15 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
   const cases = [
     { name: 'both stale vetoes', labels: ['ci-failed', 'merge-conflict'], state: 'success' },
     { name: 'no prior vetoes', labels: [], state: 'success' },
-    { name: 'low-risk PR drops the managed team request', labels: [], state: 'success', teamRequested: true },
+    { name: 'low-risk PR drops the managed team request', labels: [], state: 'success', teamRequested: true,
+      assignees: ['RealThanhNguyxn', 'ThanhNguyxn07', 'unmanaged'] },
     { name: 'current CI failure', labels: ['ci-failed', 'merge-conflict'], state: 'failure', hold: true },
     { name: 'new CI failure', labels: [], state: 'failure', hold: true },
     { name: 'Agent PR needing review', labels: [], state: 'failure', hold: true, author: 'ThanhNguyxnAgent[bot]' },
     { name: 'maintainer PR requests only the team', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn' },
     { name: 'maintainer PR retains the team request', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn', teamRequested: true },
+    { name: 'held PR removes legacy individual requests but retains existing assignments', labels: [], state: 'failure', hold: true,
+      legacyRequested: true, assignees: ['realthanhnguyxn', 'ThanhNguyxn07', 'unmanaged'] },
     { name: 'team request rejected', labels: [], state: 'failure', hold: true, rejectTeam: true },
     { name: 'team already requested', labels: [], state: 'failure', hold: true, teamRequested: true },
     { name: 'current conflict', labels: ['ci-failed', 'merge-conflict'], state: 'success', conflict: true, hold: true },
@@ -893,6 +896,10 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       number: 4322, node_id: 'PR_test', state: 'open', draft: false,
       title: 'Bump lodash from 4.17.20 to 4.17.21', body: '',
       user: { login: scenario.author || 'dependabot[bot]' },
+      assignees: (scenario.assignees || []).map(login => ({ login })),
+      requested_reviewers: scenario.legacyRequested
+        ? [{ login: 'RealThanhNguyxn' }, { login: 'ThanhNguyxn07' }, { login: 'unmanaged' }]
+        : [],
       requested_teams: scenario.teamRequested ? [{ slug: 'owner' }, { slug: 'unmanaged' }] : [],
       labels: [...scenario.labels, 'needs-review'].map(name => ({ name })),
       head: { sha: 'a'.repeat(40) }, base: { ref: 'main' },
@@ -939,15 +946,24 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       assert.equal(enabled, scenario.state === 'success' && !scenario.hold);
       const reviewRequests = requests.filter(r => r.path.endsWith('/requested_reviewers'));
       const expectedRequests = [];
+      if (scenario.legacyRequested) {
+        expectedRequests.push({ method: 'DELETE', body: { reviewers: ['RealThanhNguyxn', 'ThanhNguyxn07'] } });
+      }
       if (scenario.hold) {
-        if (scenario.author !== 'RealThanhNguyxn') {
-          expectedRequests.push({ method: 'POST', body: { reviewers: ['RealThanhNguyxn'] } });
-        }
         if (!scenario.teamRequested) expectedRequests.push({ method: 'POST', body: { team_reviewers: ['owner'] } });
       } else if (scenario.teamRequested) {
         expectedRequests.push({ method: 'DELETE', body: { team_reviewers: ['owner'] } });
       }
       assert.deepEqual(reviewRequests.map(({ method, body }) => ({ method, body })), expectedRequests);
+      const assignmentRequests = requests.filter(r => r.path.endsWith('/assignees'));
+      let expectedAssignments = [];
+      if (scenario.hold && !scenario.assignees) {
+        const assignees = scenario.author === 'RealThanhNguyxn' ? ['ThanhNguyxn07'] : ['RealThanhNguyxn', 'ThanhNguyxn07'];
+        expectedAssignments = [{ method: 'POST', body: { assignees } }];
+      } else if (!scenario.hold && scenario.assignees) {
+        expectedAssignments = [{ method: 'DELETE', body: { assignees: ['RealThanhNguyxn', 'ThanhNguyxn07'] } }];
+      }
+      assert.deepEqual(assignmentRequests.map(({ method, body }) => ({ method, body })), expectedAssignments);
       if (warn) {
         const teamWarnings = warn.mock.calls.map(call => call.arguments)
           .filter(([tag]) => tag === '[team-review-request]');
