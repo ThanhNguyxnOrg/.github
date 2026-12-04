@@ -741,18 +741,20 @@ async function addLabels(fullName, number, labelNames) {
 }
 
 async function updateTeamReviewRequests(fullName, number, method, teams) {
-  if (!teams.length) return;
+  if (!teams.length) return true;
   try {
     await request('/repos/' + fullName + '/pulls/' + number + '/requested_reviewers', {
       method,
       body: { team_reviewers: teams }
     });
+    return true;
   } catch (error) {
     console.warn('[team-review-request]', fullName + '#' + number, method, teams.join(','), error.message);
+    return false;
   }
 }
 
-async function assignHumans(fullName, item, isPullRequest) {
+async function assignHumans(fullName, item) {
   const author = String(item.user?.login || '').toLowerCase();
   const currentAssignees = new Set((item.assignees || []).map(user => user.login.toLowerCase()));
   const assignees = config.assignees.filter(name =>
@@ -767,10 +769,16 @@ async function assignHumans(fullName, item, isPullRequest) {
       console.warn('[assign]', fullName + '#' + item.number, error.message);
     }
   }
-  if (isPullRequest) {
-    const requestedTeams = new Set((item.requested_teams || []).map(team => team.slug.toLowerCase()));
-    const missingTeams = (config.reviewerTeams || []).filter(slug => !requestedTeams.has(slug.toLowerCase()));
-    await updateTeamReviewRequests(fullName, item.number, 'POST', missingTeams);
+}
+
+async function routeHumanReview(fullName, item) {
+  await assignHumans(fullName, item);
+  const reviewerTeams = config.reviewerTeams || [];
+  if (!reviewerTeams.length) return;
+  const requestedTeams = new Set((item.requested_teams || []).map(team => team.slug.toLowerCase()));
+  const missingTeams = reviewerTeams.filter(slug => !requestedTeams.has(slug.toLowerCase()));
+  if (await updateTeamReviewRequests(fullName, item.number, 'POST', missingTeams)) {
+    await reconcileReviewRouting(fullName, item, true);
   }
 }
 
@@ -1082,8 +1090,7 @@ export async function processPullRequest(repo, pr) {
     await removeLabel(fullName, pr.number, 'automerge');
     await removeLabel(fullName, pr.number, 'automerge-blocked');
     await disablePullRequestAutoMerge(fullName, fresh);
-    await reconcileReviewRouting(fullName, pr, true);
-    await assignHumans(fullName, pr, true);
+    await routeHumanReview(fullName, pr);
     console.log('[human-review-required]', fullName + '#' + pr.number + ': reasons=' + uniqueReasons.join(',') + '; checks=' + checkState);
     return;
   }
@@ -1099,8 +1106,7 @@ export async function processPullRequest(repo, pr) {
   if (dependencyBot && !dependency.eligible) {
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['needs-review']);
-    await reconcileReviewRouting(fullName, pr, true);
-    await assignHumans(fullName, pr, true);
+    await routeHumanReview(fullName, pr);
     console.log('[human-review-required]', fullName + '#' + pr.number + ': Dependabot update is not eligible (' + dependency.reasons.join(',') + ')');
     return;
   }
@@ -1109,8 +1115,7 @@ export async function processPullRequest(repo, pr) {
   if (freshAutoMergeCandidate && !hasRequiredChecks) {
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['needs-review']);
-    await reconcileReviewRouting(fullName, pr, true);
-    await assignHumans(fullName, pr, true);
+    await routeHumanReview(fullName, pr);
     console.log('[human-review-required]', fullName + '#' + pr.number + ': no required CI checks are configured for this auto-merge path');
     return;
   }
@@ -1222,7 +1227,7 @@ async function processIssue(repo, issue) {
   const toAdd = [category];
   if (category === 'security') toAdd.push('needs-review');
   await addLabels(fullName, issue.number, toAdd);
-  await assignHumans(fullName, issue, false);
+  await assignHumans(fullName, issue);
   console.log('[issue]', fullName + '#' + issue.number + ': ' + category);
 }
 

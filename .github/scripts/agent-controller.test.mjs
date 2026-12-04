@@ -879,7 +879,11 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
     { name: 'held PR removes legacy individual requests but retains existing assignments', labels: [], state: 'failure', hold: true,
       legacyRequested: true, assignees: ['realthanhnguyxn', 'ThanhNguyxn07', 'unmanaged'] },
     { name: 'team request rejected', labels: [], state: 'failure', hold: true, rejectTeam: true },
+    { name: 'team request rejected with legacy reviewers', labels: [], state: 'failure', hold: true,
+      rejectTeam: true, legacyRequested: true },
     { name: 'team already requested', labels: [], state: 'failure', hold: true, teamRequested: true },
+    { name: 'team already requested with legacy reviewers', labels: [], state: 'failure', hold: true,
+      teamRequested: true, legacyRequested: true },
     { name: 'current conflict', labels: ['ci-failed', 'merge-conflict'], state: 'success', conflict: true, hold: true },
     { name: 'new conflict', labels: [], state: 'success', conflict: true, hold: true },
     { name: 'pending checks clear stale CI veto', labels: ['ci-failed'], state: 'pending' },
@@ -946,13 +950,13 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       assert.equal(enabled, scenario.state === 'success' && !scenario.hold);
       const reviewRequests = requests.filter(r => r.path.endsWith('/requested_reviewers'));
       const expectedRequests = [];
-      if (scenario.legacyRequested) {
-        expectedRequests.push({ method: 'DELETE', body: { reviewers: ['RealThanhNguyxn', 'ThanhNguyxn07'] } });
-      }
       if (scenario.hold) {
         if (!scenario.teamRequested) expectedRequests.push({ method: 'POST', body: { team_reviewers: ['owner'] } });
       } else if (scenario.teamRequested) {
         expectedRequests.push({ method: 'DELETE', body: { team_reviewers: ['owner'] } });
+      }
+      if (scenario.legacyRequested && !scenario.rejectTeam) {
+        expectedRequests.push({ method: 'DELETE', body: { reviewers: ['RealThanhNguyxn', 'ThanhNguyxn07'] } });
       }
       assert.deepEqual(reviewRequests.map(({ method, body }) => ({ method, body })), expectedRequests);
       const assignmentRequests = requests.filter(r => r.path.endsWith('/assignees'));
