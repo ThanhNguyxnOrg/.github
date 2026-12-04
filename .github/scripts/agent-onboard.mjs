@@ -14,9 +14,9 @@ function regularManifestPaths(tree) {
     .filter(path => /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_.-]+$/.test(path)));
 }
 
-function cargoDirectories(manifests) {
+function cargoDirectories(manifests, warn) {
   if (!Object.keys(manifests).length) return [];
-  return JSON.parse(execFileSync('python3', ['-c', `
+  const { roots, skipped } = JSON.parse(execFileSync('python3', ['-c', `
 import json
 import posixpath
 import sys
@@ -24,10 +24,13 @@ import tomllib
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
-manifests = {
-    PurePosixPath(path).parent: tomllib.loads(source)
-    for path, source in json.load(sys.stdin).items()
-}
+manifests = {}
+skipped = []
+for path, source in json.load(sys.stdin).items():
+    try:
+        manifests[PurePosixPath(path).parent] = tomllib.loads(source)
+    except tomllib.TOMLDecodeError:
+        skipped.append(path)
 workspaces = {path: data["workspace"] for path, data in manifests.items() if "workspace" in data}
 roots = []
 for directory, data in manifests.items():
@@ -42,13 +45,15 @@ for directory, data in manifests.items():
             if not any(fnmatchcase(relative, pattern.removeprefix("./").rstrip("/")) for pattern in exclusions):
                 continue
     roots.append("/" if directory == PurePosixPath(".") else "/" + directory.as_posix())
-print(json.dumps(roots))
+print(json.dumps({"roots": roots, "skipped": skipped}))
 `], { input: JSON.stringify(manifests), encoding: 'utf8' }));
+  for (const path of skipped) warn('Could not parse ' + path + '; skipping this Cargo manifest');
+  return roots;
 }
 
-export function renderDependabotConfig(tree, cargoManifests = {}) {
+export function renderDependabotConfig(tree, cargoManifests = {}, warn = console.warn) {
   const manifests = new Map([
-    ['cargo', new Set(cargoDirectories(cargoManifests))],
+    ['cargo', new Set(cargoDirectories(cargoManifests, warn))],
     ['gomod', new Set()],
     ['npm', new Set()],
     ['pip', new Set()]
@@ -327,7 +332,8 @@ export async function onboardRepositories({
             const manifest = await request('/repos/' + fullName + '/git/blobs/' + encodeURIComponent(sha));
             cargoManifests[path] = decodeExistingContent(manifest);
           }
-          content = renderDependabotConfig(result.tree, cargoManifests);
+          content = renderDependabotConfig(result.tree, cargoManifests,
+            message => log.warn('[onboard-warning] ' + fullName + ': ' + message));
         }
 
         const action = decideWorkflowWrite(existing, content);

@@ -311,6 +311,21 @@ test('default onboarding creates and refreshes managed Dependabot config without
   }
 });
 
+test('unsupported Cargo TOML is warned about without blocking other update entries', () => {
+  const tree = ['rust/invalid/Cargo.toml', 'rust/valid/Cargo.toml', 'package.json', 'go.mod']
+    .map(path => ({ path, type: 'blob', mode: '100644' }));
+  const warnings = [];
+  const config = renderDependabotConfig(tree, {
+    'rust/invalid/Cargo.toml': '[package\n',
+    'rust/valid/Cargo.toml': '[package]\nname = "valid"\n'
+  }, message => warnings.push(message));
+  assert.deepEqual(warnings, ['Could not parse rust/invalid/Cargo.toml; skipping this Cargo manifest']);
+  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/rust\/valid"/);
+  assert.match(config, /package-ecosystem: gomod/);
+  assert.match(config, /package-ecosystem: npm/);
+  assert.doesNotMatch(config, /rust\/invalid/);
+});
+
 
 test('onboarding completion rejects failed writes and unresolved user-owned path conflicts', () => {
   assert.doesNotThrow(() => assertOnboardingSuccess({ failed: 0, conflicts: 0 }));
