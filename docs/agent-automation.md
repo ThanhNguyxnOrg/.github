@@ -73,6 +73,8 @@ Before publishing a draft, the controller verifies:
 
 If a build job is green but an expected archive is missing, the draft stays unpublished. The asset publisher may delete only an empty duplicate draft created by its own run after selecting the lowest release ID for the tag; other duplicate/orphan drafts are preserved. When a published release already owns the same tag, the controller may recover an orphan draft only after the exact tag's build workflow succeeded: it downloads each source asset, verifies its byte count and SHA-256, uploads it to the published release, verifies the uploaded asset's name/size/digest, then re-reads both release records. The orphan is deleted only when every source asset is mirrored byte-for-byte, every required manifest entry exists on the destination, and the source contains no unlisted extras. Missing, conflicting, unverifiable or unlisted assets keep the source draft intact.
 
+A repository profile with `uploadToDraftOnly: true` makes the asset publisher wait for the exact-tag draft and upload and verify assets without creating, repairing or publishing the release. The central controller publishes after it sees a successful tag build and all required assets.
+
 Lumeo store releases remain manually approved because tag creation can trigger browser-store submission. APIDex remains excluded from generic product releases because its API catalog has a separate health/remediation lifecycle.
 
 ## Stale issue and PR lifecycle

@@ -134,18 +134,22 @@ async function runLifecycle(config = {}, expectedError) {
   globalThis.fetch = async (url, options = {}) => {
     const href = String(url);
     const method = options.method || 'GET';
-    const body = options.body ? JSON.parse(options.body) : null;
+    const body = Buffer.isBuffer(options.body) ? options.body : options.body ? JSON.parse(options.body) : null;
     calls.push({ href, method, body });
     const json = (data, status = 200) => ({
       ok: status < 400, status, text: async () => JSON.stringify(data), json: async () => data
     });
     if (href.startsWith('https://raw.githubusercontent.com/')) {
       return json({ repositories: { WriteCanvas: {
-        requiredAssets: ['app.zip', 'checksums.txt'], changelogPath: 'docs/CHANGELOG.md', baselineSha
+        requiredAssets: ['app.zip', 'checksums.txt'], changelogPath: 'docs/CHANGELOG.md', baselineSha,
+        uploadToDraftOnly: config.uploadToDraftOnly
       } } });
     }
     if (href.includes('/releases/tags/')) {
       return config.lookup404 ? json({ message: 'Not Found' }, 404) : json(config.release || draft());
+    }
+    if (href.startsWith('https://uploads.github.com/') && method === 'POST') {
+      return json({ state: 'uploaded', digest: digestOf(body), size: body.length });
     }
     if (href.includes('/releases?')) {
       return json(created ? config.afterCreate || [draft()] : config.collection || []);
@@ -204,6 +208,26 @@ test('creates a draft at the existing tag SHA after a short consistency wait', a
 test('tag lookup 404 uses the collection without creating a duplicate', async () => {
   const calls = await runLifecycle({ lookup404: true, collection: [draft()] });
   assert.equal(calls.filter(call => call.method === 'POST').length, 0);
+});
+
+test('upload-only profiles upload to the matching draft without publishing', async () => {
+  const release = { ...draft(), assets: [] };
+  const calls = await runLifecycle({ uploadToDraftOnly: true, lookup404: true, collection: [release] });
+  assert.deepEqual(calls.filter(call => call.method !== 'GET').map(call => [call.method, call.href]), [
+    ['POST', 'https://uploads.github.com/assets?name=app.zip'],
+    ['POST', 'https://uploads.github.com/assets?name=checksums.txt']
+  ]);
+  assert.ok(calls.some(call => call.method === 'GET' && call.href.endsWith('/releases/42')));
+});
+
+test('upload-only profiles do not create or repair drafts when the exact tag draft is absent', async () => {
+  const calls = await runLifecycle({
+    uploadToDraftOnly: true,
+    lookup404: true,
+    collection: [{ ...draft(), tag_name: 'untagged-abcdef1234', name: 'WriteCanvas v1.3.1', target_commitish: sha }]
+  }, /Central draft release was not created for v1\.3\.1/);
+  assert.equal(calls.filter(call => call.href.includes('/releases/tags/')).length, 2);
+  assert.ok(calls.every(call => call.method === 'GET'));
 });
 
 test('repairs a safely identified orphan draft before attempting creation', async () => {

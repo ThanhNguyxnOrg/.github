@@ -165,6 +165,7 @@ export async function main() {
   const policy = await policyResponse.json();
   const profile = policy.repositories?.[repo];
   if (!profile) fail(`No central release-policy profile exists for ${repo}`);
+  const uploadToDraftOnly = profile.uploadToDraftOnly === true;
   const required = expandRequiredAssets(profile.requiredAssets, tag);
   if (!required.length) fail(`No requiredAssets manifest is configured for ${repo}`);
   if (new Set(required).size !== required.length) fail('Central requiredAssets manifest contains duplicate filenames');
@@ -230,6 +231,13 @@ export async function main() {
       if (release) {
         console.log(`[release-lookup-fallback] resolved draft ${tag} from release collection (id=${release.id})`);
         break;
+      }
+
+      if (uploadToDraftOnly) {
+        if (attempt === attempts - 1) break;
+        console.log(`[release-wait] draft ${tag} is not visible yet; retry ${attempt + 1}/${attempts}`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
       }
 
       // Older controller runs could create a draft before its Git tag existed.
@@ -340,11 +348,10 @@ export async function main() {
   if (missingAfterUpload.length) fail(`Release is still missing required assets: ${missingAfterUpload.join(', ')}`);
   verifyDigests(verified);
 
-  // Manifest verified: every required asset is present on the draft. Only now
-  // flip the draft to public. A failed verification above throws first, so a
-  // draft with missing assets is never published.
-  await publishDraftRelease(owner, repo, release.id);
-  console.log(`[release-published] published draft ${tag} (id=${release.id})`);
+  if (!uploadToDraftOnly) {
+    await publishDraftRelease(owner, repo, release.id);
+    console.log(`[release-published] published draft ${tag} (id=${release.id})`);
+  }
 
   const summary = [
     '## ThanhNguyxnAgent release assets',
