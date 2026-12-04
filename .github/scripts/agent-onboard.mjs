@@ -40,9 +40,13 @@ for directory, data in manifests.items():
             continue
         ancestor = next((parent for parent in directory.parents if parent in workspaces), None)
         if ancestor is not None:
-            relative = directory.relative_to(ancestor).as_posix()
+            relative = directory.relative_to(ancestor)
             exclusions = workspaces[ancestor].get("exclude", [])
-            if not any(fnmatchcase(relative, pattern.removeprefix("./").rstrip("/")) for pattern in exclusions):
+            if not any(
+                fnmatchcase(path.as_posix(), pattern.removeprefix("./").rstrip("/"))
+                for path in (relative, *relative.parents) if path.parts
+                for pattern in exclusions
+            ):
                 continue
     roots.append("/" if directory == PurePosixPath(".") else "/" + directory.as_posix())
 print(json.dumps({"roots": roots, "skipped": skipped}))

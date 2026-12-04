@@ -237,19 +237,21 @@ test('managed Dependabot includes standalone Cargo crates and omits workspace me
   const tree = [
     'Cargo.toml', 'crates/core/Cargo.toml', 'apps/desktop/package.json', 'apps/desktop/pnpm-lock.yaml',
     'apps/desktop/src-tauri/Cargo.toml', 'tools/rust/Cargo.toml', 'tools/rust/crates/worker/Cargo.toml',
+    'examples/samples/demo/Cargo.toml',
     'tools/py/requirements.txt', 'tools/py/pyproject.toml', 'tools/go/go.mod',
     'tools/bun/package.json', 'tools/bun/bun.lock'
   ].map(path => ({ path, type: 'blob', mode: '100644' }));
   const cargoManifests = {
-    'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop/src-tauri", "tools/rust"]\n',
+    'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop/src-tauri", "examples", "tools/rust"]\n',
     'crates/core/Cargo.toml': '[package]\nname = "core"\n',
     'apps/desktop/src-tauri/Cargo.toml': '[package]\nname = "desktop"\n',
+    'examples/samples/demo/Cargo.toml': '[package]\nname = "demo"\n',
     'tools/rust/Cargo.toml': '[workspace]\nmembers = ["crates/*"]\n',
     'tools/rust/crates/worker/Cargo.toml': '[package]\nname = "worker"\n'
   };
   const config = renderDependabotConfig(tree, cargoManifests);
   assert.ok(config.startsWith(MANAGED_MARKER + '\nversion: 2\n'));
-  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/"\n      - "\/apps\/desktop\/src-tauri"\n      - "\/tools\/rust"\n    schedule:/);
+  assert.match(config, /package-ecosystem: cargo\n    directories:\n      - "\/"\n      - "\/apps\/desktop\/src-tauri"\n      - "\/examples\/samples\/demo"\n      - "\/tools\/rust"\n    schedule:/);
   assert.match(config, /package-ecosystem: npm\n    directories:\n      - "\/apps\/desktop"/);
   assert.match(config, /package-ecosystem: gomod\n    directories:\n      - "\/tools\/go"/);
   assert.match(config, /package-ecosystem: pip\n    directories:\n      - "\/tools\/py"\n    schedule:/);
