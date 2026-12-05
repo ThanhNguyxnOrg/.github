@@ -194,13 +194,48 @@ export function applyVersionFile(file, source, version) {
   throw new Error('Unsupported version-file kind for ' + file.path);
 }
 
-function cargoPackage(manifest) {
+function cargoSection(manifest, name) {
   return manifest.split(/(?=^[ \t]*\[)/m)
-    .find(section => /^[ \t]*\[package\][ \t]*(?:#[^\r\n]*)?\r?\n/.test(section)) || '';
+    .find(section => section.match(/^[ \t]*\[([^\]\r\n]+)\][ \t]*(?:#[^\r\n]*)?\r?\n/)?.[1].trim() === name) || '';
 }
 
 const cargoVersion = /^[ \t]*version[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
 const cargoName = /^[ \t]*name[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
+const cargoWorkspacePath = /^[ \t]*workspace[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
+const cargoInheritedVersion = /^[ \t]*version(?:[ \t]*\.[ \t]*workspace[ \t]*=[ \t]*true|[ \t]*=[ \t]*\{[ \t]*workspace[ \t]*=[ \t]*true[ \t]*\})[ \t]*(?:#[^\r\n]*)?\r?$/m;
+
+async function inheritedCargoPackages(fullName, headSha, workspaceRoots, manifests, request) {
+  const repo = '/repos/' + fullName;
+  const commit = await request(repo + '/git/commits/' + headSha);
+  const result = await request(repo + '/git/trees/' + commit.tree.sha + '?recursive=1');
+  if (result.truncated) throw new Error('Cannot discover Cargo workspace packages from a truncated tree');
+  for (const entry of result.tree) {
+    if (entry.type === 'blob' && path.basename(entry.path) === 'Cargo.toml' && !manifests.has(entry.path)) {
+      manifests.set(entry.path, await getFile(fullName, entry.path, headSha, request));
+    }
+  }
+  const names = new Set();
+  for (const [manifestPath, manifest] of manifests) {
+    const pkg = cargoSection(manifest, 'package');
+    const name = pkg.match(cargoName)?.[2];
+    if (!name || !cargoInheritedVersion.test(pkg)) continue;
+    const dir = path.dirname(manifestPath);
+    const explicitWorkspace = pkg.match(cargoWorkspacePath)?.[2];
+    if (explicitWorkspace) {
+      if (workspaceRoots.has(path.join(dir, explicitWorkspace))) names.add(name);
+      continue;
+    }
+    for (let parent = dir; ; parent = path.dirname(parent)) {
+      const candidate = manifests.get(path.join(parent, 'Cargo.toml')) || '';
+      if (cargoSection(candidate, 'workspace') || cargoSection(candidate, 'workspace.package')) {
+        if (workspaceRoots.has(parent)) names.add(name);
+        break;
+      }
+      if (parent === '.') break;
+    }
+  }
+  return names;
+}
 
 function updateCargoLock(lock, name, version, lockPath) {
   const packages = lock.split(/(?=^[ \t]*\[\[package\]\][ \t]*\r?$)/m);
@@ -858,26 +893,38 @@ export async function cleanupReleaseBranch(fullName, branch, request = api) {
 export async function prepareReleaseChanges(fullName, headSha, nextVersion, notes, rule, request = api) {
   const changes = [];
   const cargoLocks = new Map();
+  const cargoManifests = new Map();
+  const workspaceRoots = new Set();
+  async function readCargoLock(lockPath) {
+    if (!cargoLocks.has(lockPath)) {
+      try {
+        const lock = await getFile(fullName, lockPath, headSha, request);
+        cargoLocks.set(lockPath, { source: lock, updated: lock });
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        cargoLocks.set(lockPath, null);
+      }
+    }
+    return cargoLocks.get(lockPath);
+  }
   for (const file of rule.versionFiles || []) {
     const source = await getFile(fullName, file.path, headSha, request);
     const updated = applyVersionFile(file, source, nextVersion);
     if (updated !== source) changes.push({ path: file.path, content: updated });
     if (path.basename(file.path) !== 'Cargo.toml') continue;
-    const manifestPackage = cargoPackage(updated);
+    cargoManifests.set(file.path, updated);
+    const workspace = cargoSection(updated, 'workspace.package');
+    if (workspace.match(cargoVersion)?.[2] === nextVersion) {
+      const root = path.dirname(file.path);
+      workspaceRoots.add(root);
+      await readCargoLock(path.join(root, 'Cargo.lock'));
+    }
+    const manifestPackage = cargoSection(updated, 'package');
     const name = manifestPackage.match(cargoName)?.[2];
     if (!name || manifestPackage.match(cargoVersion)?.[2] !== nextVersion) continue;
     for (let dir = path.dirname(file.path); ; dir = path.dirname(dir)) {
       const lockPath = path.join(dir, 'Cargo.lock');
-      if (!cargoLocks.has(lockPath)) {
-        try {
-          const lock = await getFile(fullName, lockPath, headSha, request);
-          cargoLocks.set(lockPath, { source: lock, updated: lock });
-        } catch (error) {
-          if (error.status !== 404) throw error;
-          cargoLocks.set(lockPath, null);
-        }
-      }
-      const lock = cargoLocks.get(lockPath);
+      const lock = await readCargoLock(lockPath);
       if (lock) {
         const result = updateCargoLock(lock.updated, name, nextVersion, lockPath);
         if (result !== null) {
@@ -886,6 +933,13 @@ export async function prepareReleaseChanges(fullName, headSha, nextVersion, note
         }
       }
       if (dir === '.') break;
+    }
+  }
+  if (workspaceRoots.size) {
+    const names = await inheritedCargoPackages(fullName, headSha, workspaceRoots, cargoManifests, request);
+    for (const [lockPath, lock] of cargoLocks) {
+      if (!lock) continue;
+      for (const name of names) lock.updated = updateCargoLock(lock.updated, name, nextVersion, lockPath) ?? lock.updated;
     }
   }
   for (const [lockPath, lock] of cargoLocks) {
