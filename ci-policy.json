@@ -337,6 +337,10 @@
           "appSlug": "github-actions"
         }
       ]
+    },
+    "cp-sync": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
