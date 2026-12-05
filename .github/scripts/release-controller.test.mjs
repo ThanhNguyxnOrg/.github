@@ -122,33 +122,38 @@ test('release PR markers round-trip and reject absent or malformed metadata', ()
   }
 });
 
-test('release branch stays current only with one exact HEAD parent and matching subject', () => {
+test('release branch stays current only with one exact HEAD parent and matching subject', async () => {
   const commit = { parents: [{ sha: 'head' }], message: 'release: v1.2.0\n\nDetails' };
-  assert.equal(keepReleaseCommit(commit, 'head', 'release: v1.2.0', [], []), true);
-  assert.equal(keepReleaseCommit(commit, 'new-head', 'release: v1.2.0'), false);
-  assert.equal(keepReleaseCommit(commit, 'head', 'release: v1.3.0'), false);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', 'release: v1.2.0', [], []), true);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'new-head', 'release: v1.2.0'), false);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', 'release: v1.3.0'), false);
   for (const parents of [[], [{ sha: 'head' }, { sha: 'other' }]]) {
-    assert.equal(keepReleaseCommit({ ...commit, parents }, 'head', 'release: v1.2.0'), false);
+    assert.equal(await keepReleaseCommit('org/repo', { ...commit, parents }, 'head', 'release: v1.2.0'), false);
   }
-  assert.equal(keepReleaseCommit(undefined, 'head', 'release: v1.2.0'), false);
+  assert.equal(await keepReleaseCommit('org/repo', undefined, 'head', 'release: v1.2.0'), false);
 });
 
-test('release commit content comparison requires the exact generated blobs and no other changed files', () => {
-  const commit = { parents: [{ sha: 'head' }], message: 'release: v1.2.0' };
+test('release commit content comparison requires the exact generated blobs and no other changed files', async () => {
+  const commit = { parents: [{ sha: 'head' }], message: 'release: v1.2.0', tree: { sha: 'tree' } };
   const changes = [{ path: 'version.txt', content: 'hello\n' }];
   const files = [{ filename: 'version.txt', status: 'modified', sha: 'ce013625030ba8dba906f756967f9e9ca394464a' }];
-  assert.equal(keepReleaseCommit(commit, 'head', commit.message, changes, files), true);
-  assert.equal(keepReleaseCommit(commit, 'head', commit.message, [{ ...changes[0], content: 'different\n' }], files), false);
-  assert.equal(keepReleaseCommit(commit, 'head', commit.message, [...changes, { path: 'new.txt', content: 'new' }], files), false);
-  assert.equal(keepReleaseCommit(commit, 'head', commit.message, changes, [...files, { filename: 'unrelated.txt' }]), false);
-  assert.equal(keepReleaseCommit(commit, 'head', commit.message, changes, [{ ...files[0], filename: 'other.txt' }]), false);
+  const request = async path => {
+    if (path.endsWith('/git/commits/head')) return { tree: { sha: 'tree' } };
+    if (path.endsWith('/git/trees/tree')) return { tree: [{ path: 'version.txt', mode: '100644' }] };
+    assert.fail(path);
+  };
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, files, request), true);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, [{ ...changes[0], content: 'different\n' }], files), false);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, [...changes, { path: 'new.txt', content: 'new' }], files), false);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, [...files, { filename: 'unrelated.txt' }]), false);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, [{ ...files[0], filename: 'other.txt' }]), false);
   for (const status of ['removed', 'renamed']) {
-    assert.equal(keepReleaseCommit(commit, 'head', commit.message, changes, [{ ...files[0], status }]), false);
+    assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, [{ ...files[0], status }]), false);
   }
-  assert.equal(keepReleaseCommit(commit, 'head', commit.message, changes, undefined), false);
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, undefined), false);
 });
 
-test('release PR keeps matching content and rebuilds for changed or newly configured version files', async () => {
+test('release PR keeps matching content and modes and rebuilds for changed content, files, or modes', async () => {
   const head = 'a'.repeat(40);
   const subject = 'release: v2.0.1';
   let pr = { number: 65, html_url: 'pr-url', title: subject, body: '' };
@@ -160,10 +165,18 @@ test('release PR keeps matching content and rebuilds for changed or newly config
     filename: change.path, status: 'modified',
     sha: createHash('sha1').update('blob ' + Buffer.byteLength(change.content) + '\0' + change.content).digest('hex')
   }));
+  let releaseVersionMode = '100755';
   const request = async (path, options) => {
     if (path.includes('state=open')) return [pr];
     if (path.includes('/git/ref/')) return { object: { sha: 'release-head' } };
-    if (path.includes('/git/commits/')) return { sha: 'release-head', message: subject, parents: [{ sha: head }] };
+    if (path.endsWith('/git/commits/' + head)) return { tree: { sha: 'base-tree' } };
+    if (path.endsWith('/git/commits/release-head')) return {
+      sha: 'release-head', message: subject, parents: [{ sha: head }], tree: { sha: 'release-tree' }
+    };
+    if (path.endsWith('/git/trees/base-tree')) return { tree: [{ path: '_version.py', mode: '100755' }] };
+    if (path.endsWith('/git/trees/release-tree')) return { tree: [
+      { path: '_version.py', mode: releaseVersionMode }, { path: 'CHANGELOG.md', mode: '100644' }
+    ] };
     if (path.endsWith('/compare/' + head + '...release-head')) return { files };
     if (path.endsWith('/pulls/65')) { pr = { ...pr, ...options.body }; return pr; }
     assert.fail(path);
@@ -184,6 +197,11 @@ test('release PR keeps matching content and rebuilds for changed or newly config
   assert.equal(build.mock.callCount(), 2);
   assert.equal(build.mock.calls[1].arguments[0], changes);
   assert.equal(prepare.mock.callCount(), 3);
+  changes = originalChanges;
+  releaseVersionMode = '100644';
+  await ensure();
+  assert.equal(build.mock.callCount(), 3);
+  assert.equal(build.mock.calls[2].arguments[0], changes);
 });
 
 test('release changes use the HEAD commit date so repeated runs across days are identical', async t => {

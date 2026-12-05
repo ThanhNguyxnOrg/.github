@@ -657,31 +657,41 @@ export async function publishReadyDrafts(repoName, rule) {
   }
 }
 
+function readTreeModes(fullName, request) {
+  const trees = new Map();
+  return async (treeSha, path) => {
+    let sha = treeSha;
+    let entry;
+    for (const segment of path.split('/')) {
+      if (!trees.has(sha)) {
+        const result = await request('/repos/' + fullName + '/git/trees/' + sha);
+        if (result.truncated) throw new Error('Cannot determine release file mode from a truncated tree');
+        trees.set(sha, new Map(result.tree.map(item => [item.path, item])));
+      }
+      entry = trees.get(sha).get(segment);
+      if (!entry) return undefined;
+      sha = entry.sha;
+    }
+    return entry?.mode;
+  };
+}
+
+const defaultReleaseFileMode = '100644';
+
 export async function createCommit(fullName, branch, headSha, changes, message, request = api, options = {}) {
   const parent = await request('/repos/' + fullName + '/git/commits/' + headSha);
   let treeSha = parent.tree.sha;
   // Re-declaring an unchanged release only needs a new commit.
   if (changes.length) {
-    const trees = new Map();
+    const readMode = readTreeModes(fullName, request);
     const treeEntries = [];
     for (const change of changes) {
-      let sha = treeSha;
-      let existing;
-      for (const segment of change.path.split('/')) {
-        if (!trees.has(sha)) {
-          const result = await request('/repos/' + fullName + '/git/trees/' + sha);
-          if (result.truncated) throw new Error('Cannot determine release file mode from a truncated tree');
-          trees.set(sha, new Map(result.tree.map(entry => [entry.path, entry])));
-        }
-        existing = trees.get(sha).get(segment);
-        if (!existing) break;
-        sha = existing.sha;
-      }
+      const mode = (await readMode(treeSha, change.path)) ?? defaultReleaseFileMode;
       const blob = await request('/repos/' + fullName + '/git/blobs', {
         method: 'POST',
         body: { content: change.content, encoding: 'utf-8' }
       });
-      treeEntries.push({ path: change.path, mode: existing?.mode ?? '100644', type: 'blob', sha: blob.sha });
+      treeEntries.push({ path: change.path, mode, type: 'blob', sha: blob.sha });
     }
     const tree = await request('/repos/' + fullName + '/git/trees', {
       method: 'POST',
@@ -736,12 +746,21 @@ function matchesReleaseCommit(commit, headSha, subject) {
     String(commit.message || '').split('\n')[0] === subject;
 }
 
-export function keepReleaseCommit(commit, headSha, subject, changes, files) {
+export async function keepReleaseCommit(fullName, commit, headSha, subject, changes, files, request = api) {
   if (!matchesReleaseCommit(commit, headSha, subject) || !Array.isArray(files) || files.length >= 300 || files.length !== changes.length) return false;
   const expected = new Map(changes.map(change => [change.path,
     createHash('sha1').update('blob ' + Buffer.byteLength(change.content, 'utf8') + '\0').update(change.content, 'utf8').digest('hex')
   ]));
-  return files.every(file => ['added', 'modified'].includes(file.status) && expected.has(file.filename) && expected.get(file.filename) === file.sha);
+  if (!files.every(file => ['added', 'modified'].includes(file.status) && expected.has(file.filename) && expected.get(file.filename) === file.sha)) return false;
+  if (!changes.length) return true;
+
+  const parent = await request('/repos/' + fullName + '/git/commits/' + headSha);
+  const readMode = readTreeModes(fullName, request);
+  for (const { path } of changes) {
+    const mode = (await readMode(parent.tree.sha, path)) ?? defaultReleaseFileMode;
+    if (await readMode(commit.tree.sha, path) !== mode) return false;
+  }
+  return true;
 }
 
 function releasePrQuery(fullName, branch, state) {
@@ -783,7 +802,7 @@ export async function ensureReleasePr(fullName, branch, headSha, version, notes,
     const comparison = await request('/repos/' + fullName + '/compare/' + headSha + '...' + current.sha);
     files = comparison.files;
   }
-  const kept = keepReleaseCommit(current, headSha, subject, changes, files);
+  const kept = await keepReleaseCommit(fullName, current, headSha, subject, changes, files, request);
   if (!kept) await buildCommit(changes);
   const body = notes.trim() + '\n\n' +
     'Merge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.' +
