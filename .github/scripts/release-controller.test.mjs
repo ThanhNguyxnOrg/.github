@@ -312,6 +312,24 @@ test('release preparation updates inherited Cargo versions in workspace and stan
       assert.equal(byPath.get('apps/other/Cargo.lock'), locked('other-app', '0.3.0') + locked('member', '0.2.0'));
     }),
   ]);
+  await t.test('ignores a malformed Cargo manifest outside the resolved paths', async () => {
+    sources['test-fixtures/bad/Cargo.toml'] = 'not = [valid';
+    try {
+      assert.deepEqual(await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request), changes);
+    } finally {
+      delete sources['test-fixtures/bad/Cargo.toml'];
+    }
+  });
+  await t.test('resolves workspace members selected by a character-class glob', async () => {
+    const root = sources['Cargo.toml'];
+    sources['Cargo.toml'] = root.replace('crates/*', 'crates/[m]ember');
+    try {
+      const globbed = await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request);
+      assert.equal(globbed.find(change => change.path === 'Cargo.lock')?.content, byPath.get('Cargo.lock'));
+    } finally {
+      sources['Cargo.toml'] = root;
+    }
+  });
   for (const change of changes) sources[change.path] = change.content;
   assert.deepEqual(await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request), []);
 });

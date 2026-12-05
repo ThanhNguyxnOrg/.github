@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { posix as path } from 'node:path';
-import { evaluateRequiredChecks, getRepositoryProfile, matchesPathPattern } from './check-policy.mjs';
+import { evaluateRequiredChecks, getRepositoryProfile } from './check-policy.mjs';
 import { releaseBodyFromChangelog } from './release-changelog.mjs';
 import { parseSemver, compareVersions, classifyConventionalCommit, makeReleaseNotes, releaseIntent, notesSincePublishedRelease } from './release-notes.mjs';
 export { classifyConventionalCommit, makeReleaseNotes, releaseIntent } from './release-notes.mjs';
@@ -202,45 +202,63 @@ function cargoSection(manifest, name) {
 
 const cargoVersion = /^[ \t]*version[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
 const cargoName = /^[ \t]*name[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
-async function loadCargoManifests(fullName, headSha, manifests, request) {
+async function cargoManifestReader(fullName, headSha, manifests, request) {
   const repo = '/repos/' + fullName;
   const commit = await request(repo + '/git/commits/' + headSha);
   const result = await request(repo + '/git/trees/' + commit.tree.sha + '?recursive=1');
   if (result.truncated) throw new Error('Cannot discover Cargo workspace packages from a truncated tree');
+  const dirs = new Set([...manifests.keys()].map(file => path.dirname(file)));
   for (const entry of result.tree) {
-    if (entry.type === 'blob' && entry.mode !== '120000' && path.basename(entry.path) === 'Cargo.toml' && !manifests.has(entry.path)) {
-      manifests.set(entry.path, await getFile(fullName, entry.path, headSha, request));
+    if (entry.type === 'blob' && entry.mode !== '120000' && path.basename(entry.path) === 'Cargo.toml') {
+      dirs.add(path.dirname(entry.path));
     }
   }
-  const parsed = JSON.parse(execFileSync('python3', ['-c', `
+  const parsed = new Map();
+  async function read(dir) {
+    if (!dirs.has(dir)) return null;
+    const file = path.join(dir, 'Cargo.toml');
+    const source = manifests.get(file) ?? await getFile(fullName, file, headSha, request);
+    const result = JSON.parse(execFileSync('python3', ['-c', `
 import json
 import sys
 import tomllib
 
-print(json.dumps({path: tomllib.loads(source) for path, source in json.load(sys.stdin).items()}, default=str))
-`], { input: JSON.stringify(Object.fromEntries(manifests)), encoding: 'utf8' }));
-  return new Map(Object.entries(parsed).map(([file, manifest]) => [path.dirname(file), manifest]));
+try:
+    print(json.dumps({"manifest": tomllib.loads(sys.stdin.read())}, default=str))
+except tomllib.TOMLDecodeError as error:
+    print(json.dumps({"error": str(error)}))
+`], { input: source, encoding: 'utf8' }));
+    if (result.error) throw new Error('Invalid Cargo manifest ' + file + ': ' + result.error);
+    return result.manifest;
+  }
+  return {
+    dirs,
+    get(dir) {
+      if (!parsed.has(dir)) parsed.set(dir, read(dir));
+      return parsed.get(dir);
+    }
+  };
 }
 
-function cargoWorkspaceFor(dir, manifests) {
-  const explicit = manifests.get(dir)?.package?.workspace;
+async function cargoWorkspaceFor(dir, manifests) {
+  const explicit = (await manifests.get(dir))?.package?.workspace;
   if (explicit) return path.join(dir, explicit);
   for (let parent = dir; ; parent = path.dirname(parent)) {
-    if (manifests.get(parent)?.workspace) return parent;
+    if ((await manifests.get(parent))?.workspace) return parent;
     if (parent === '.') return null;
   }
 }
 
-function cargoPathPackages(root, manifests) {
-  const workspace = manifests.get(root)?.workspace;
+async function cargoPathPackages(root, manifests) {
+  const workspace = (await manifests.get(root))?.workspace;
   const matches = (relative, patterns = []) => patterns.some(pattern =>
-    matchesPathPattern(relative, pattern.replace(/^\.\//, '').replace(/\/$/, '')));
+    path.matchesGlob(relative, pattern.replace(/^\.\//, '').replace(/\/$/, '')));
   const pending = [root];
   if (workspace) {
-    for (const dir of manifests.keys()) {
+    for (const dir of manifests.dirs) {
       const relative = path.relative(root, dir);
-      if (relative && !relative.startsWith('../') && cargoWorkspaceFor(dir, manifests) === root &&
-          matches(relative, workspace.members) && !matches(relative, workspace.exclude)) pending.push(dir);
+      if (relative && !relative.startsWith('../') && matches(relative, workspace.members) &&
+          !matches(relative, workspace.exclude) && await cargoWorkspaceFor(dir, manifests) === root) pending.push(dir);
     }
   }
 
@@ -248,11 +266,12 @@ function cargoPathPackages(root, manifests) {
   const packages = new Map();
   while (pending.length) {
     const dir = pending.pop();
-    const manifest = manifests.get(dir);
-    if (!manifest || visited.has(dir)) continue;
+    if (visited.has(dir)) continue;
     visited.add(dir);
-    const owner = cargoWorkspaceFor(dir, manifests);
-    const workspaceDependencies = manifests.get(owner)?.workspace?.dependencies || {};
+    const manifest = await manifests.get(dir);
+    if (!manifest) continue;
+    const owner = await cargoWorkspaceFor(dir, manifests);
+    const workspaceDependencies = (await manifests.get(owner))?.workspace?.dependencies || {};
     if (manifest.package?.name) {
       const { name } = manifest.package;
       if (!packages.has(name)) packages.set(name, []);
@@ -985,10 +1004,10 @@ export async function prepareReleaseChanges(fullName, headSha, nextVersion, note
     }
   }
   if (workspaceRoots.size) {
-    const manifests = await loadCargoManifests(fullName, headSha, cargoManifests, request);
+    const manifests = await cargoManifestReader(fullName, headSha, cargoManifests, request);
     for (const [lockPath, lock] of cargoLocks) {
       if (!lock) continue;
-      const packages = cargoPathPackages(path.dirname(lockPath), manifests);
+      const packages = await cargoPathPackages(path.dirname(lockPath), manifests);
       for (const [name, candidates] of packages) {
         if (!candidates.some(pkg => pkg.inherited && workspaceRoots.has(pkg.owner))) continue;
         const updated = updateCargoLock(lock.updated, name, nextVersion, lockPath);
