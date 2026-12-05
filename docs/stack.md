@@ -21,8 +21,8 @@ The stack reflects what the organization actually ships. Language counts update 
 <!-- AUTO-STACK-START -->
 ## By the numbers (live)
 
-- Repositories tracked: 25
-- TypeScript: 9 · JavaScript: 5 · Python: 5 · Rust: 2 · C++: 1 · Go: 1 · HTML: 1 · PowerShell: 1
+- Repositories tracked: 26
+- TypeScript: 8 · Python: 6 · JavaScript: 5 · Rust: 3 · C++: 1 · Go: 1 · HTML: 1 · PowerShell: 1
 - Top topics: developer-tools, typescript, react, vite, python
 <!-- AUTO-STACK-END -->
 

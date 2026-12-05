@@ -6,7 +6,7 @@
 
 <div align="center">
   <img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?label=Followers&style=flat-square" alt="Followers" />
-  <img src="https://img.shields.io/badge/25-Repositories-8A2BE2?style=flat-square" alt="16 repositories" />
+  <img src="https://img.shields.io/badge/26-Repositories-8A2BE2?style=flat-square" alt="16 repositories" />
   <img src="https://img.shields.io/badge/developer--tools-00C853?style=flat-square" alt="developer-tools" />
   <img src="https://img.shields.io/badge/ai--agents-1E90FF?style=flat-square" alt="ai-agents" />
   <img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&label=blendops" alt="blendops stars" />
@@ -32,13 +32,14 @@ Every repository in the organization, auto-updated. The profile page shows the T
 | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP) | A third-person sci-fi action RPG built with React, TypeScript and Three.js. Explore Nadir-9 and... | TypeScript | 3d-game, action-rpg, browser-game |
 | [chromadna](https://github.com/ThanhNguyxnOrg/chromadna) | Adobe Lightroom / Camera Raw Color DNA Miner, Mathematical Preset Blender, XMP Compiler, 3D LUT... | Python | 3d-lut, adobe-lightroom, agent-skill |
 | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) | Offline audio inspection and batch-processing toolkit (C++23, NASM x86-64 SSE2, CMake, CLI) | C++ | audio, audio-processing, batch-processing |
-| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | Dark-first control plane for Claude Code orchestration. Visual ops surface for agents, skills,... | TypeScript | agent-orchestration, ai-agents, anthropic |
+| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | Dark-first control plane for Claude Code orchestration. Visual ops surface for agents, skills,... | Rust | agent-orchestration, ai-agents, anthropic |
+| [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | GitHub Action that syncs your competitive programming submissions from LeetCode, Codeforces,... | Python | algorithms, atcoder, automation |
 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) | ForgeHelm — A powerful Chrome Extension for bulk GitHub repository management. Archive, delete,... | JavaScript | bulk-operations, chrome-extension, developer-tools |
 | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | Fast multi-account Git identity & GitHub CLI switcher. Switch accounts, tokens, commit authors, and... | PowerShell | account-switcher, cross-platform, developer-tools |
 | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) | A modern, high-performance competitive programming online judge platform built with Django,... | Python | atcoder, celery, competitive-programming |
 | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | Preserve-layout and math formula PDF translator for academic research and global literature. | Python | academic-paper, cross-platform, deepseek |
 | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | Blazing-fast codebase health, security, and refactoring hotspot analyzer built with Rust and Tauri... | TypeScript | code-analysis, developer-tools, metrics |
-| [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) |  | Rust | - |
+| [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | Local-first Android & iOS app testing and debugging workbench with a unified Rust CLI, MCP server,... | Rust | android, cross-platform, developer-tools |
 | [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | Portable Agent Skills for distinctive, evidence-verified UI and rigorous UX across every frontend... | HTML | accessibility, agent-skills, claude-code |
 | [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge) | Static auditing engine and leaderboard platform for agentic process instructions using a strict... | TypeScript | agent-skills, ai-agents, developer-tools |
 | [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio) | Compose, customize, and export animated SVG technology stacks for GitHub READMEs, portfolios, and... | JavaScript | animated-svg, developer-tools, github-readme |
