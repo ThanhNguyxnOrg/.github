@@ -52,6 +52,24 @@ test('BlendOps uses the central tag-only release contract from its verified v1.0
   assert.equal(rule.requiredAssets, undefined, 'source-only BlendOps releases must not claim distributable assets');
 });
 
+test('cp-sync releases GitHub tags from v1.0.6 after its CI and live smoke tests pass', () => {
+  assert.equal(policy.excluded['cp-sync'], undefined);
+  assert.deepEqual(policy.repositories['cp-sync'], {
+    branch: 'main',
+    mode: 'tag',
+    baselineSha: '8829c8fdf9bb6ce9902f2036ee674ea657782592',
+    initialVersion: '1.0.6',
+    versionFiles: [],
+    changelogPath: 'CHANGELOG.md',
+    requireSuccessfulChecks: true
+  });
+  const profile = getRepositoryProfile('cp-sync');
+  assert.deepEqual(profile.requiredChecks.map(check => check.name), [
+    'test (3.11)', 'test (3.13)', 'Composite action / public Codeforces dry-run',
+    'archive', 'Published v1 / public Aizu archive'
+  ]);
+});
+
 test('Pixelcraft bootstraps from a feature and versions its package and native manifests together', () => {
   const rule = policy.repositories.Pixelcraft;
   assert.equal(policy.excluded.Pixelcraft, undefined);
