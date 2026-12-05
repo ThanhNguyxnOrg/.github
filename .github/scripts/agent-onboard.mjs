@@ -9,7 +9,7 @@ export const MANAGED_MARKER = '# Managed by ThanhNguyxnAgent Auto-Onboarding. Do
 const DEPENDABOT_PATH = '.github/dependabot.yml';
 const CODEOWNERS_PATH = '.github/CODEOWNERS';
 const LEGACY_CODEOWNERS_PATHS = ['CODEOWNERS', 'docs/CODEOWNERS'];
-const SYNC_SUBJECT = 'chore: sync ThanhNguyxnAgent managed files [skip ci]';
+const SYNC_SUBJECT = 'chore: sync ThanhNguyxnAgent managed files';
 
 function regularManifestPaths(tree) {
   return new Set(tree.filter(entry => entry.type === 'blob' && /^100[67]/.test(entry.mode))
@@ -272,9 +272,10 @@ async function commitManagedChanges(request, prefix, branch, head, baseTree, cha
     method: 'POST',
     body: { base_tree: baseTree, tree }
   });
+  const workflowOnly = changes.every(({ path }) => /^\.github\/workflows\/agent-pr-[^/]+\.yml$/.test(path));
   const commit = await request(prefix + '/git/commits', {
     method: 'POST',
-    body: { message: SYNC_SUBJECT, tree: nextTree.sha, parents: [head] }
+    body: { message: SYNC_SUBJECT + (workflowOnly ? ' [skip ci]' : ''), tree: nextTree.sha, parents: [head] }
   });
   const ref = 'heads/' + encodedPath(branch);
   const current = await request(prefix + '/git/ref/' + ref);

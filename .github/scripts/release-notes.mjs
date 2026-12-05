@@ -4,6 +4,7 @@ const config = JSON.parse(fs.readFileSync(new URL('../../release-policy.json', i
 const generatedSyncSubjects = new Set([
   'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]',
   'chore: sync centrally managed CODEOWNERS',
+  'chore: sync ThanhNguyxnAgent managed files',
   'chore: sync ThanhNguyxnAgent managed files [skip ci]'
 ]);
 

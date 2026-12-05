@@ -62,7 +62,6 @@ function mockOnboardingApi(repo, { files = new Map(), tree = [], readBlob, archi
     if (path === '/git/commits' && method === 'POST') {
       assert.deepEqual(body.parents, ['head-' + revision]);
       assert.equal(body.tree, 'tree-' + (revision + 1));
-      assert.equal(body.message, 'chore: sync ThanhNguyxnAgent managed files [skip ci]');
       return Response.json({ sha: 'head-' + (revision + 1) });
     }
     if (path === '/git/refs/heads/' + branch && method === 'PATCH') {
@@ -147,6 +146,7 @@ test('onboarding writes all managed templates to each eligible default branch', 
     skipped: 0
   });
   assert.equal(api.commits().length, 1);
+  assert.equal(api.commits()[0].body.message, 'chore: sync ThanhNguyxnAgent managed files');
   assert.deepEqual(api.writes().map(({ method }) => method), ['POST', 'POST', 'POST', 'POST', 'POST', 'POST', 'POST', 'PATCH']);
   assert.equal(files.size, 5);
   assert.ok(!files.has('CODEOWNERS'));
@@ -154,6 +154,21 @@ test('onboarding writes all managed templates to each eligible default branch', 
   assert.equal(files.get('.github/dependabot.yml'), renderDependabotConfig([]));
   assert.equal(files.get('.github/workflows/agent-pr-trigger.yml'),
     fs.readFileSync(new URL('../templates/agent-pr-trigger.yml', import.meta.url), 'utf8'));
+});
+
+test('unchanged non-workflow files do not prevent skipping CI for a workflow-only batch', async () => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
+  const codeowners = '# Central CODEOWNERS\n';
+  const files = new Map([['.github/CODEOWNERS', codeowners]]);
+  const api = mockOnboardingApi(repo, { files });
+  const summary = await onboardRepositories({
+    token: 'test-token', fetchImpl: api.fetchImpl, codeowners, manageDependabot: false,
+    workflows: [{ path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\nname: signal\n' }],
+    log: quietLog
+  });
+  assert.equal(summary.created, 1);
+  assert.equal(summary.unchanged, 1);
+  assert.equal(api.commits()[0].body.message, 'chore: sync ThanhNguyxnAgent managed files [skip ci]');
 });
 
 test('onboarding replaces CODEOWNERS in the same commit as legacy removals and does not rewrite it on later runs', async t => {
@@ -192,6 +207,7 @@ test('onboarding replaces CODEOWNERS in the same commit as legacy removals and d
     assert.equal(summary.failed, scenario.fail ? 3 : 0);
     assert.equal(summary.skipped, 1);
     assert.equal(api.commits().length, 1);
+    assert.equal(api.commits()[0].body.message, 'chore: sync ThanhNguyxnAgent managed files');
     const entries = api.writes().find(({ path }) => path.endsWith('/git/trees')).body.tree;
     assert.deepEqual(entries, [
       { path: canonicalPath, mode: '100644', type: 'blob', sha: 'blob-0' },
@@ -385,6 +401,7 @@ test('default onboarding creates and refreshes managed Dependabot config without
     if (expected) assert.equal(summary[expected], 1);
     if (expected === 'created' || expected === 'updated') {
       assert.equal(api.commits().length, 1);
+      assert.equal(api.commits()[0].body.message, 'chore: sync ThanhNguyxnAgent managed files');
       assert.equal(files.get(path), desired);
     } else {
       assert.deepEqual(api.writes(), []);
