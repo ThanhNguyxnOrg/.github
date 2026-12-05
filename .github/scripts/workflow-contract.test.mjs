@@ -248,17 +248,21 @@ test('workflow, template, and composite-action references use immutable SHAs, ma
 test('Signal preserves original PR event provenance and both workers validate it', () => {
   const signal = read('.github/templates/agent-pr-signal.yml');
   const worker = read('.github/templates/agent-pr-worker.yml');
+  const relay = read('.github/workflows/agent-pr-worker-relay.yml');
   const reusable = read('.github/workflows/agent-pr-worker.yml');
 
-  assert.ok(signal.includes('EVENT_SOURCE_EVENT: ${{ github.event_name == \'pull_request_target\' && \'pull_request_target\' || github.event.workflow_run.event }}'));
+  assert.ok(signal.includes('EVENT_SOURCE_EVENT: ${{ github.event.workflow_run.event }}'));
+  assert.doesNotMatch(signal, /github\.event_name|github\.event\.pull_request\./);
+  assert.ok(signal.includes('EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}'));
   assert.ok(signal.includes("source_event: process.env.EVENT_SOURCE_EVENT || ''"));
   assert.ok(signal.includes("github.event.workflow_run.event == 'pull_request'"));
   assert.ok(signal.includes("github.event.workflow_run.event == 'pull_request_target'"));
 
-  for (const [name, source] of [['template worker', worker], ['central reusable worker', reusable]]) {
+  for (const [name, source] of [['template worker', worker], ['central relay', relay], ['central reusable worker', reusable]]) {
     assert.ok(source.includes("const sourceEvent = String(payload.source_event || '');"), name + ' must read source_event');
     assert.ok(source.includes("!['pull_request', 'pull_request_target'].includes(sourceEvent)"), name + ' must reject non-PR source events');
   }
+  assert.match(relay, /github\.event\.workflow_run\.event == 'pull_request_target'/);
 });
 
 test('central release policy does not claim chess-on-glass is private', () => {
@@ -297,7 +301,9 @@ test('the central .github repository uses a self-hosted PR signal and relay with
     'the central relay must stay aligned with the managed Worker template'
   );
   const signal = read('.github/workflows/agent-pr-signal.yml');
-  assert.match(signal, /pull_request_target:/);
+  assert.match(signal, /^on:\n  workflow_run:/m);
+  assert.doesNotMatch(signal, /^  pull_request(?:_target)?:/m);
+  assert.match(signal, /types: \[completed\]/);
   assert.match(signal, /permissions:\s*\{\}/);
   assert.doesNotMatch(signal, /BOT_PRIVATE_KEY|BOT_APP_ID|actions\/checkout/);
   const worker = read('.github/workflows/agent-pr-worker-relay.yml');
