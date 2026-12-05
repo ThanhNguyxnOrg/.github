@@ -20,6 +20,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      repository:
+        description: Release-policy repository name (blank reconciles all configured repositories).
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -27,17 +32,34 @@ permissions:
 concurrency:
   group: thanhnguyxnagent-release-controller
   cancel-in-progress: false
+  queue: max
 
 jobs:
   release:
     name: Prepare versions, changelogs and release tags
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout central release policy
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
-      - name: Create organization-wide ThanhNguyxnAgent token
+      - name: Resolve repository scope from release policy
+        id: scope
+        env:
+          TARGET_REPOSITORY: ${{ inputs.repository }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { selectReleaseEntries } from './.github/scripts/release-controller.mjs';
+          const target = process.env.TARGET_REPOSITORY || '';
+          const entries = selectReleaseEntries(target);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'repository=' + (target ? entries[0][0] : '') + '\n');
+          NODE
+
+      - name: Create ThanhNguyxnAgent release token
         id: agent
         uses: ./.github/actions/agent-token
         with:
@@ -45,6 +67,7 @@ jobs:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.scope.outputs.repository }}
 
       - name: Test release policy helpers
         run: node --test .github/scripts/release-controller.test.mjs .github/scripts/check-policy.test.mjs .github/scripts/release-assets.test.mjs .github/scripts/release-policy.test.mjs
@@ -53,4 +76,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.agent.outputs.token }}
           ORG: ${{ github.repository_owner }}
+          TARGET_REPOSITORY: ${{ steps.scope.outputs.repository }}
         run: node .github/scripts/release-controller.mjs

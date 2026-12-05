@@ -14,12 +14,7 @@ on:
       - '.github/scripts/policy-sync.mjs'
       - '.github/scripts/policy-sync.test.mjs'
       - '.github/templates/agent-pr-signal.yml'
-      # NOTE (anti-spam, Cách 2, 2026-11-18): '.github/templates/agent-pr-worker.yml'
-      # is deliberately NOT listed here. Pin commits touch exactly that file,
-      # so listing it made every pin advance fan out to all repositories
-      # immediately. Pin distribution now happens on the hourly schedule below
-      # instead (max ~1h delay); a direct human edit to the template also
-      # waits for the next hourly run.
+      - '.github/templates/agent-pr-worker.yml'
       - '.github/workflows/agent-pr-worker.yml'
       - '.github/workflows/agent-policy-tests.yml'
       - '.github/scripts/check-policy.mjs'
@@ -48,7 +43,19 @@ jobs:
     outputs:
       repositories: ${{ steps.list.outputs.repositories }}
       repository_meta: ${{ steps.list.outputs.repository_meta }}
+      release_relay_ready: ${{ steps.release-relay.outputs.ready }}
     steps:
+      - name: Check that agent-v1 can serve the managed release relay
+        id: release-relay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api --silent "repos/${GITHUB_REPOSITORY}/contents/.github/workflows/release-event-relay.yml?ref=agent-v1"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Onboarding deferred until agent-v1 serves the release event relay."
+          fi
+
       - name: Create metadata-only organization inventory token
         id: inventory
         # zizmor: ignore[github-app] -- this token can read repository metadata only; all write tokens below are scoped to one repository.
@@ -123,7 +130,7 @@ jobs:
   onboard:
     name: Onboard ${{ matrix.repository }}
     needs: discover
-    if: needs.discover.outputs.repositories != '[]'
+    if: needs.discover.outputs.repositories != '[]' && needs.discover.outputs.release_relay_ready == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

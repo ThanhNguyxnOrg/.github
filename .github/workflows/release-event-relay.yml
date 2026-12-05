@@ -1,0 +1,51 @@
+name: ThanhNguyxnAgent — Wake release controller
+
+on:
+  workflow_call:
+    secrets:
+      BOT_PRIVATE_KEY:
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  notify:
+    if: github.repository_owner == 'ThanhNguyxnOrg'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out trusted central release policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ThanhNguyxnOrg/.github
+          ref: refs/tags/agent-v1
+          persist-credentials: false
+
+      - name: Classify GitHub release event
+        id: event
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/release-event.mjs
+
+      - name: Create a dispatch token scoped to the central repository
+        if: steps.event.outputs.repository != ''
+        id: dispatch
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          owner: ThanhNguyxnOrg
+          repositories: .github
+          permission-actions: write
+
+      - name: Dispatch release reconciliation on central main
+        if: steps.event.outputs.repository != ''
+        env:
+          GH_TOKEN: ${{ steps.dispatch.outputs.token }}
+          TARGET_REPOSITORY: ${{ steps.event.outputs.repository }}
+        run: |
+          gh api --method POST repos/ThanhNguyxnOrg/.github/actions/workflows/release-controller.yml/dispatches \
+            --field ref=main --field "inputs[repository]=${TARGET_REPOSITORY}"

@@ -7,7 +7,7 @@ The organization uses one central GitHub App control plane in this repository. D
 The central control plane owns organization-wide policy and decisions:
 
 - `.github/workflows/agent-controller.yml`: hourly organization reconciliation, automatic PR workflow onboarding, and missed-event recovery. Completed PR workflows feed a metadata-only `workflow_run` Signal and a relay to the central reusable Worker. The Signal uploads a small JSON envelope containing the repository, PR number, and head identity; the Worker validates the PR against the GitHub API before processing.
-- `.github/workflows/release-controller.yml`: Conventional Commit classification, version/changelog release PRs for owner approval, tags, draft releases, build-result checks and asset verification (15-minute polling).
+- `.github/workflows/release-controller.yml`: Conventional Commit classification, version/changelog release PRs for owner approval, tags, drafts, build-result checks and asset verification. The managed Agent Worker wakes it for one repository after a release PR merges, related CI completes, or the configured tag build succeeds. Scheduled all-repository reconciliation remains a fallback.
 - `.github/workflows/stale.yml`: organization-wide stale issue/PR lifecycle (daily).
 - `agent-policy.json`, `ci-policy.json` and `release-policy.json`: central policy registries.
 - `.github/scripts/*-controller.mjs`: shared control-plane implementations.
