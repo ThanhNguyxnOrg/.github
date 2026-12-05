@@ -14,6 +14,79 @@ import {
 
 const quietLog = { log() {}, warn() {} };
 
+function mockOnboardingApi(repo, { files = new Map(), tree = [], readBlob, archived, commitError, moveBranch, missingRef, snapshotError } = {}) {
+  const requests = [];
+  let revision = 0;
+  let initialized = !missingRef;
+  const branch = repo.default_branch;
+  const prefix = '/repos/' + repo.full_name;
+  const fetchImpl = async (url, options) => {
+    const { pathname, searchParams } = new URL(url);
+    const { method } = options;
+    const body = options.body ? JSON.parse(options.body) : null;
+    requests.push({ path: pathname, method, body });
+    if (pathname === '/orgs/ThanhNguyxnOrg/repos') return Response.json(archived ? [repo, archived] : [repo]);
+    if (pathname === prefix) return Response.json(repo);
+    if (pathname === '/graphql') {
+      assert.equal(method, 'POST');
+      assert.equal(initialized, true);
+      assert.match(body.query, /createCommitOnBranch\(input: \$input\)/);
+      const { branch: actualBranch, expectedHeadOid, fileChanges } = body.variables.input;
+      assert.deepEqual(actualBranch, { repositoryNameWithOwner: repo.full_name, branchName: branch });
+      assert.equal(expectedHeadOid, 'head-' + revision);
+      if (commitError) return Response.json({ errors: [{ message: commitError }] });
+      if (moveBranch) return Response.json({ data: { createCommitOnBranch: null }, errors: [
+        { type: 'STALE_DATA', message: 'Expected branch to point to "' + expectedHeadOid + '" but it did not. Pull and try again.' }
+      ] });
+      for (const { path } of fileChanges.deletions) files.delete(path);
+      for (const { path, contents } of fileChanges.additions) files.set(path, Buffer.from(contents, 'base64').toString('utf8'));
+      revision += 1;
+      return Response.json({ data: { createCommitOnBranch: { commit: { oid: 'head-' + revision } } } });
+    }
+    assert.ok(pathname.startsWith(prefix + '/'), pathname);
+    const path = pathname.slice(prefix.length);
+    if (path === '/git/ref/heads/' + branch) {
+      return initialized ? Response.json({ object: { sha: 'head-' + revision } })
+        : Response.json({ message: missingRef === 409 ? 'Git Repository is empty.' : 'Not Found' }, { status: missingRef });
+    }
+    if (path === '/git/commits/head-' + revision) {
+      return snapshotError ? Response.json({}, { status: snapshotError }) : Response.json({ tree: { sha: 'tree-' + revision } });
+    }
+    if (path.startsWith('/contents/')) {
+      const name = path.slice('/contents/'.length);
+      if (method === 'PUT') {
+        assert.ok(missingRef);
+        assert.equal(body.branch, branch);
+        assert.equal(body.sha, undefined);
+        assert.equal(files.has(name), false);
+        files.set(name, Buffer.from(body.content, 'base64').toString('utf8'));
+        initialized = true;
+        revision += 1;
+        return Response.json({}, { status: 201 });
+      }
+      assert.equal(method, 'GET');
+      assert.equal(searchParams.get('ref'), missingRef ? branch : 'head-' + revision);
+      if (!initialized && missingRef === 409) return Response.json({ message: 'Git Repository is empty.' }, { status: 409 });
+      return files.has(name) ? Response.json({
+        encoding: 'base64',
+        content: Buffer.from(files.get(name)).toString('base64')
+      }) : Response.json({}, { status: 404 });
+    }
+    if (path === '/git/trees/tree-' + revision || (missingRef && path === '/git/trees/' + branch)) {
+      assert.equal(searchParams.get('recursive'), '1');
+      return initialized ? Response.json({ tree }) : Response.json({ message: 'Git Repository is empty.' }, { status: 409 });
+    }
+    if (path.startsWith('/git/blobs/')) return readBlob(path.slice('/git/blobs/'.length));
+    throw new Error('Unexpected request: ' + method + ' ' + url);
+  };
+  return {
+    fetchImpl,
+    requests,
+    writes: () => requests.filter(request => request.method !== 'GET'),
+    commits: () => requests.filter(request => request.path === '/graphql').map(request => request.body.variables.input)
+  };
+}
+
 test('onboarding only targets active non-fork repositories owned by the organization', () => {
   const base = {
     name: 'demo',
@@ -42,7 +115,6 @@ test('onboarding creates missing workflows, leaves custom workflows untouched, a
 });
 
 test('onboarding writes all managed templates to each eligible default branch', async () => {
-  const requests = [];
   const repo = {
     name: 'demo',
     full_name: 'ThanhNguyxnOrg/demo',
@@ -51,29 +123,20 @@ test('onboarding writes all managed templates to each eligible default branch', 
     archived: false,
     fork: false
   };
-  const fetchImpl = async (url, options = {}) => {
-    requests.push({ url, method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null });
-    if (url.endsWith('/orgs/ThanhNguyxnOrg/repos?type=all&per_page=100&page=1')) {
-      return new Response(JSON.stringify([repo]), { status: 200 });
-    }
-    if (url.includes('/contents/') && options.method === 'GET') {
-      return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
-    }
-    if (options.method === 'PUT') return new Response(JSON.stringify({ content: { path: 'workflow.yml' } }), { status: 201 });
-    throw new Error('Unexpected request: ' + url);
-  };
+  const files = new Map([['CODEOWNERS', '* @example/team' + '\n']]);
+  const api = mockOnboardingApi(repo, { files });
 
   const summary = await onboardRepositories({
     token: 'test-token',
     organization: 'ThanhNguyxnOrg',
-    fetchImpl,
-    manageDependabot: false,
+    fetchImpl: api.fetchImpl,
+    codeowners: '# Central CODEOWNERS\n',
     log: quietLog
   });
 
   assert.deepEqual(summary, {
     repositories: 1,
-    created: 3,
+    created: 5,
     updated: 0,
     unchanged: 0,
     warned: 0,
@@ -85,16 +148,33 @@ test('onboarding writes all managed templates to each eligible default branch', 
     settingsFailed: 0,
     skipped: 0
   });
-  const writes = requests.filter(request => request.method === 'PUT');
-  assert.equal(writes.length, 3);
-  assert.ok(writes.every(write => write.body.branch === 'trunk'));
-  assert.ok(writes.every(write => write.url.includes('/repos/ThanhNguyxnOrg/demo/contents/')));
-  const trigger = writes.find(write => write.url.endsWith('/contents/.github/workflows/agent-pr-trigger.yml'));
-  assert.equal(Buffer.from(trigger.body.content, 'base64').toString('utf8'),
+  assert.equal(api.commits().length, 1);
+  assert.equal(api.commits()[0].message.headline, 'chore: sync ThanhNguyxnAgent managed files');
+  assert.deepEqual(api.writes().map(({ method, path }) => [method, path]), [['POST', '/graphql']]);
+  assert.equal(files.size, 5);
+  assert.ok(!files.has('CODEOWNERS'));
+  assert.equal(files.get('.github/CODEOWNERS'), '# Central CODEOWNERS\n');
+  assert.equal(files.get('.github/dependabot.yml'), renderDependabotConfig([]));
+  assert.equal(files.get('.github/workflows/agent-pr-trigger.yml'),
     fs.readFileSync(new URL('../templates/agent-pr-trigger.yml', import.meta.url), 'utf8'));
 });
 
-test('onboarding replaces CODEOWNERS before removing legacy copies and does not rewrite it on later runs', async t => {
+test('unchanged non-workflow files do not prevent skipping CI for a workflow-only batch', async () => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
+  const codeowners = '# Central CODEOWNERS\n';
+  const files = new Map([['.github/CODEOWNERS', codeowners]]);
+  const api = mockOnboardingApi(repo, { files });
+  const summary = await onboardRepositories({
+    token: 'test-token', fetchImpl: api.fetchImpl, codeowners, manageDependabot: false,
+    workflows: [{ path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\nname: signal\n' }],
+    log: quietLog
+  });
+  assert.equal(summary.created, 1);
+  assert.equal(summary.unchanged, 1);
+  assert.equal(api.commits()[0].message.headline, 'chore: sync ThanhNguyxnAgent managed files [skip ci]');
+});
+
+test('onboarding replaces CODEOWNERS in the same commit as legacy removals and does not rewrite it on later runs', async t => {
   const codeowners = fs.readFileSync(new URL('../CODEOWNERS', import.meta.url), 'utf8');
   assert.deepEqual(codeowners.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#')), []);
 
@@ -115,125 +195,126 @@ test('onboarding replaces CODEOWNERS before removing legacy copies and does not 
     { name: 'replace the previous owner rule', seed: true, fail: false, contents: '* @ThanhNguyxnOrg/owner\n' },
     { name: 'failed update keeps the old files', seed: true, fail: true }
   ]) await t.test(scenario.name, async () => {
-    const requests = [];
-    const files = new Map(legacyPaths.map((path, index) => [path, { sha: 'legacy-' + index, content: oldContents }]));
-    if (scenario.seed) files.set(canonicalPath, { sha: 'old-sha', content: scenario.contents ?? oldContents });
-    const fetchImpl = async (url, options) => {
-      const { pathname, searchParams } = new URL(url);
-      if (pathname === '/orgs/ThanhNguyxnOrg/repos') {
-        return Response.json([repo, { ...repo, name: 'archived', full_name: 'ThanhNguyxnOrg/archived', archived: true }]);
-      }
-      const prefix = '/repos/ThanhNguyxnOrg/demo/contents/';
-      assert.ok(pathname.startsWith(prefix), pathname);
-      const path = pathname.slice(prefix.length);
-      if (options.method === 'GET') {
-        assert.equal(searchParams.get('ref'), repo.default_branch);
-        return files.has(path) ? Response.json(files.get(path)) : new Response(null, { status: 404 });
-      }
-      const body = JSON.parse(options.body);
-      requests.push({ method: options.method, path, body });
-      if (options.method === 'PUT' && scenario.fail) {
-        return Response.json({ message: 'Branch rules blocked the write' }, { status: 403 });
-      }
-      if (options.method === 'PUT') files.set(path, { sha: 'new-sha', encoding: 'base64', content: body.content });
-      if (options.method === 'DELETE') files.delete(path);
-      return Response.json({});
-    };
+    const files = new Map(legacyPaths.map(path => [path, oldContents]));
+    if (scenario.seed) files.set(canonicalPath, scenario.contents ?? oldContents);
+    const api = mockOnboardingApi(repo, {
+      files,
+      archived: { ...repo, name: 'archived', full_name: 'ThanhNguyxnOrg/archived', archived: true },
+      commitError: scenario.fail && 'Branch rules blocked the write'
+    });
     const run = () => onboardRepositories({
-      token: 'onboarding-token', fetchImpl, workflows: [], manageDependabot: false, codeowners, log: quietLog
+      token: 'onboarding-token', fetchImpl: api.fetchImpl, workflows: [], manageDependabot: false, codeowners, log: quietLog
     });
 
     const summary = await run();
-    assert.equal(summary.failed, scenario.fail ? 1 : 0);
+    assert.equal(summary.failed, scenario.fail ? 3 : 0);
     assert.equal(summary.skipped, 1);
-    assert.deepEqual(requests.shift(), {
-      method: 'PUT', path: canonicalPath, body: {
-        message: 'chore: sync centrally managed CODEOWNERS',
-        content: Buffer.from(codeowners).toString('base64'),
-        branch: repo.default_branch,
-        ...(scenario.seed ? { sha: 'old-sha' } : {})
-      }
+    assert.equal(api.commits().length, 1);
+    assert.equal(api.commits()[0].message.headline, 'chore: sync ThanhNguyxnAgent managed files');
+    assert.deepEqual(api.commits()[0].fileChanges, {
+      additions: [{ path: canonicalPath, contents: Buffer.from(codeowners).toString('base64') }],
+      deletions: legacyPaths.map(path => ({ path }))
     });
     if (scenario.fail) {
-      assert.deepEqual(requests, []);
+      assert.equal(summary.created + summary.updated, 0);
       assert.deepEqual([...files.keys()], [...legacyPaths, canonicalPath]);
       return;
     }
-    assert.deepEqual(requests.splice(0), legacyPaths.map((path, index) => ({
-      method: 'DELETE', path, body: {
-        message: 'chore: remove superseded CODEOWNERS', branch: repo.default_branch, sha: 'legacy-' + index
-      }
-    })));
+    assert.equal(summary[scenario.seed ? 'updated' : 'created'], 1);
     assert.deepEqual([...files.keys()], [canonicalPath]);
+    assert.equal(files.get(canonicalPath), codeowners);
+    api.requests.length = 0;
     assert.equal((await run()).unchanged, 1);
-    assert.deepEqual(requests, []);
+    assert.deepEqual(api.writes(), []);
   });
 });
 
 test('onboarding reports a custom-file conflict without overwriting it', async () => {
-  const custom = Buffer.from('# existing user workflow\nname: custom\n').toString('base64');
-  const fetchImpl = async (url, options = {}) => {
-    if (url.includes('/orgs/')) {
-      return new Response(JSON.stringify([{
-        name: 'demo',
-        full_name: 'ThanhNguyxnOrg/demo',
-        owner: { login: 'ThanhNguyxnOrg' },
-        default_branch: 'main',
-        archived: false,
-        fork: false
-      }]), { status: 200 });
-    }
-    if (url.includes('/contents/')) return new Response(JSON.stringify({ encoding: 'base64', content: custom, sha: 'blob-sha' }), { status: 200 });
-    throw new Error('Unexpected request: ' + url);
-  };
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
+  const path = '.github/workflows/agent-pr-signal.yml';
+  const files = new Map([[path, '# existing user workflow\nname: custom\n']]);
+  const api = mockOnboardingApi(repo, { files });
   const summary = await onboardRepositories({
     token: 'test-token',
-    fetchImpl,
+    fetchImpl: api.fetchImpl,
     manageDependabot: false,
-    workflows: [{ path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\nname: signal\n' }],
+    workflows: [{ path, content: MANAGED_MARKER + '\nname: signal\n' }],
     log: quietLog
   });
   assert.equal(summary.conflicts, 1);
   assert.equal(summary.failed, 0);
+  assert.deepEqual(api.writes(), []);
 });
 
 
-test('onboarding reports failed writes so the controller can fail visibly', async () => {
-  let putAttempted = false;
-  const fetchImpl = async (url, options = {}) => {
-    if (url.includes('/orgs/')) {
-      return new Response(JSON.stringify([{
-        name: 'demo',
-        full_name: 'ThanhNguyxnOrg/demo',
-        owner: { login: 'ThanhNguyxnOrg' },
-        default_branch: 'main',
-        archived: false,
-        fork: false
-      }]), { status: 200 });
-    }
-    if (url.includes('/contents/') && options.method === 'GET') {
-      return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
-    }
-    if (options.method === 'PUT') {
-      putAttempted = true;
-      return new Response(JSON.stringify({ message: 'Resource not accessible by integration' }), { status: 403 });
-    }
-    throw new Error('Unexpected request: ' + url);
-  };
+test('onboarding classifies GraphQL errors and does not retry a stale snapshot', async t => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
+  const path = '.github/workflows/agent-pr-signal.yml';
+  const existing = MANAGED_MARKER + '\nname: old\n';
+  for (const scenario of [
+    { name: 'permissions error', commitError: 'Resource not accessible by integration' },
+    { name: 'ref moved after the snapshot', moveBranch: true }
+  ]) await t.test(scenario.name, async () => {
+    const files = new Map([[path, existing]]);
+    const api = mockOnboardingApi(repo, { ...scenario, files });
+    const warnings = [];
+    const summary = await onboardRepositories({
+      token: 'test-token',
+      fetchImpl: api.fetchImpl,
+      manageDependabot: false,
+      workflows: [{ path, content: MANAGED_MARKER + '\nname: signal\n' }],
+      log: { log() {}, warn(message) { warnings.push(message); } }
+    });
 
-  const summary = await onboardRepositories({
-    token: 'test-token',
-    fetchImpl,
-    manageDependabot: false,
-    workflows: [{ path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\\nname: signal\\n' }],
-    log: quietLog
+    assert.equal(summary.failed, scenario.moveBranch ? 0 : 1);
+    assert.equal(summary.conflicts, scenario.moveBranch ? 1 : 0);
+    assert.equal(summary.created, 0);
+    assert.equal(summary.updated, 0);
+    assert.deepEqual(api.writes().map(({ method, path }) => [method, path]), [['POST', '/graphql']]);
+    assert.equal(files.get(path), existing);
+    assert.ok(warnings[0].includes(scenario.commitError ?? '[onboard-conflict] ThanhNguyxnOrg/demo:default branch moved'));
   });
-
-  assert.equal(summary.failed, 1);
-  assert.equal(summary.created, 0);
-  assert.equal(putAttempted, true);
 });
 
+
+test('onboarding bootstraps missing branches with create-only Contents writes', async t => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
+  const path = '.github/workflows/agent-pr-signal.yml';
+  const content = MANAGED_MARKER + '\nname: signal\n';
+  const codeowners = '# Central CODEOWNERS\n';
+  for (const { missingRef, workflows } of [
+    { missingRef: 404, workflows: [{ path, content }] },
+    { missingRef: 409, workflows: [] }
+  ]) await t.test('ref returns ' + missingRef, async () => {
+    const files = new Map();
+    const api = mockOnboardingApi(repo, { files, missingRef });
+    const summary = await onboardRepositories({
+      token: 'test-token', fetchImpl: api.fetchImpl, workflows, codeowners, log: quietLog
+    });
+    assert.equal(summary.failed, 0);
+    assert.equal(summary.conflicts, 0);
+    assert.equal(summary.created, workflows.length + 2);
+    assert.equal(api.commits().length, 0);
+    assert.deepEqual(api.writes().map(({ method, path, body }) => [method, path, body.message]), [
+      ...workflows.map(({ path }) => ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/' + path, 'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]']),
+      ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/.github/dependabot.yml', 'chore: sync managed Dependabot configuration'],
+      ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/.github/CODEOWNERS', 'chore: sync centrally managed CODEOWNERS']
+    ]);
+    if (workflows.length) assert.equal(files.get(path), content);
+    assert.equal(files.get('.github/dependabot.yml'), renderDependabotConfig([]));
+    assert.equal(files.get('.github/CODEOWNERS'), codeowners);
+  });
+});
+
+test('onboarding does not bootstrap after an unrelated ref or snapshot error', async () => {
+  const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
+  for (const scenario of [{ missingRef: 403 }, { snapshotError: 404 }]) {
+    const api = mockOnboardingApi(repo, scenario);
+    const summary = await onboardRepositories({ token: 'test-token', fetchImpl: api.fetchImpl, log: quietLog });
+    assert.equal(summary.failed, 1);
+    assert.deepEqual(api.writes(), []);
+  }
+});
 
 test('target repository validation rejects cross-organization and malformed names', () => {
   assert.equal(normalizeTargetRepository('ThanhNguyxnOrg/demo', 'ThanhNguyxnOrg'), 'ThanhNguyxnOrg/demo');
@@ -243,7 +324,6 @@ test('target repository validation rejects cross-organization and malformed name
 });
 
 test('scoped onboarding only fetches and writes the requested organization repository', async () => {
-  const requests = [];
   const repo = {
     name: 'demo',
     full_name: 'ThanhNguyxnOrg/demo',
@@ -252,23 +332,13 @@ test('scoped onboarding only fetches and writes the requested organization repos
     archived: false,
     fork: false
   };
-  const fetchImpl = async (url, options = {}) => {
-    requests.push({ url, method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null });
-    if (url.endsWith('/repos/ThanhNguyxnOrg/demo')) {
-      return new Response(JSON.stringify(repo), { status: 200 });
-    }
-    if (url.includes('/contents/') && options.method === 'GET') {
-      return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
-    }
-    if (options.method === 'PUT') return new Response(JSON.stringify({ content: { path: 'workflow.yml' } }), { status: 201 });
-    throw new Error('Unexpected request: ' + url);
-  };
+  const api = mockOnboardingApi(repo);
 
   const summary = await onboardRepositories({
     token: 'single-repo-token',
     organization: 'ThanhNguyxnOrg',
     targetRepository: 'ThanhNguyxnOrg/demo',
-    fetchImpl,
+    fetchImpl: api.fetchImpl,
     manageDependabot: false,
     workflows: [
       { path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\\nname: signal\\n' },
@@ -291,8 +361,8 @@ test('scoped onboarding only fetches and writes the requested organization repos
     settingsFailed: 0,
     skipped: 0
   });
-  assert.ok(requests.every(request => !request.url.includes('/orgs/ThanhNguyxnOrg/repos')));
-  assert.equal(requests.filter(request => request.method === 'PUT').length, 2);
+  assert.ok(api.requests.filter(request => request.path !== '/graphql').every(request => request.path.startsWith('/repos/ThanhNguyxnOrg/demo')));
+  assert.equal(api.commits().length, 1);
 });
 
 test('scoped onboarding fails before API access when the target belongs to another owner', async () => {
@@ -339,9 +409,9 @@ test('managed Dependabot includes standalone Cargo crates and omits workspace me
 
 test('default onboarding creates and refreshes managed Dependabot config without replacing custom configs', async () => {
   const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'trunk' };
-  const tree = { tree: [{ path: 'Cargo.toml', type: 'blob', mode: '100644', sha: 'cargo-sha' }] };
+  const tree = [{ path: 'Cargo.toml', type: 'blob', mode: '100644', sha: 'cargo-sha' }];
   const manifest = '[package]\nname = "demo"\n';
-  const desired = renderDependabotConfig(tree.tree, { 'Cargo.toml': manifest });
+  const desired = renderDependabotConfig(tree, { 'Cargo.toml': manifest });
   for (const [current, legacy, expected] of [
     [null, false, 'created'],
     [MANAGED_MARKER + '\nversion: 2\n', false, 'updated'],
@@ -349,30 +419,21 @@ test('default onboarding creates and refreshes managed Dependabot config without
     ['# custom config\nversion: 2\n', false, null],
     [null, true, null]
   ]) {
-    const writes = [];
-    const fetchImpl = async (url, options) => {
-      const json = (body, status = 200) => Response.json(body, { status });
-      if (url.endsWith('/repos/ThanhNguyxnOrg/demo')) return json(repo);
-      if (url.endsWith('/git/trees/trunk?recursive=1')) {
-        assert.ok(!current || current.startsWith(MANAGED_MARKER));
-        return json(legacy ? { tree: [{ path: '.github/dependabot.yaml' }] } : tree);
+    const path = '.github/dependabot.yml';
+    const files = new Map(current ? [[path, current]] : []);
+    const api = mockOnboardingApi(repo, {
+      files,
+      tree: legacy ? [{ path: '.github/dependabot.yaml' }] : tree,
+      readBlob(sha) {
+        assert.equal(sha, 'cargo-sha');
+        return Response.json({ encoding: 'base64', content: Buffer.from(manifest).toString('base64') });
       }
-      if (url.endsWith('/git/blobs/cargo-sha')) {
-        return json({ encoding: 'base64', content: Buffer.from(manifest).toString('base64') });
-      }
-      if (url.endsWith('/contents/.github/dependabot.yml?ref=trunk')) {
-        return current ? json({ content: current, sha: 'existing-blob' }) : json({}, 404);
-      }
-      assert.ok(url.endsWith('/contents/.github/dependabot.yml'), url);
-      assert.equal(options.method, 'PUT');
-      writes.push(JSON.parse(options.body));
-      return json({});
-    };
+    });
 
     const summary = await onboardRepositories({
       token: 'test-token',
       targetRepository: repo.full_name,
-      fetchImpl,
+      fetchImpl: api.fetchImpl,
       workflows: [],
       log: quietLog
     });
@@ -380,13 +441,15 @@ test('default onboarding creates and refreshes managed Dependabot config without
     assert.equal(summary.conflicts, 0);
     if (expected) assert.equal(summary[expected], 1);
     if (expected === 'created' || expected === 'updated') {
-      assert.equal(writes.length, 1);
-      assert.equal(writes[0].branch, 'trunk');
-      assert.doesNotMatch(writes[0].message, /skip ci/);
-      assert.equal(writes[0].sha, expected === 'updated' ? 'existing-blob' : undefined);
-      assert.equal(Buffer.from(writes[0].content, 'base64').toString(), desired);
+      assert.equal(api.commits().length, 1);
+      assert.equal(api.commits()[0].message.headline, 'chore: sync ThanhNguyxnAgent managed files');
+      assert.equal(files.get(path), desired);
     } else {
-      assert.deepEqual(writes, []);
+      assert.deepEqual(api.writes(), []);
+      assert.equal(files.get(path), current ?? undefined);
+    }
+    if (current?.startsWith('# custom')) {
+      assert.ok(!api.requests.some(request => request.path.includes('/git/trees/')));
     }
   }
 });
@@ -403,36 +466,33 @@ test('incomplete Cargo discovery preserves managed config or creates a non-Cargo
   for (const fetchFails of [false, true]) {
     for (const hasExisting of [false, true]) {
       const warnings = [];
-      const writes = [];
+      const path = '.github/dependabot.yml';
+      const files = new Map(hasExisting ? [[path, existing]] : []);
+      const api = mockOnboardingApi(repo, {
+        files, tree,
+        readBlob(sha) {
+          if (sha === 'root') {
+            return fetchFails ? Response.json({}, { status: 500 }) : Response.json({ content: '[package\n' });
+          }
+          assert.equal(sha, 'tools');
+          return Response.json({ content: cargoPackage });
+        }
+      });
       const summary = await onboardRepositories({
         token: 'test-token', targetRepository: repo.full_name, workflows: [],
         log: { log() {}, warn(message) { warnings.push(message); } },
-        fetchImpl: async (url, options) => {
-          if (url.endsWith('/repos/' + repo.full_name)) return Response.json(repo);
-          if (url.endsWith('/git/trees/trunk?recursive=1')) return Response.json({ tree });
-          if (url.endsWith('/git/blobs/root')) {
-            return fetchFails ? Response.json({}, { status: 500 }) : Response.json({ content: '[package\n' });
-          }
-          if (url.endsWith('/git/blobs/tools')) return Response.json({ content: cargoPackage });
-          if (url.endsWith('/contents/.github/dependabot.yml?ref=trunk')) {
-            return hasExisting ? Response.json({ content: existing, sha: 'config-sha' }) : Response.json({}, { status: 404 });
-          }
-          assert.ok(url.endsWith('/contents/.github/dependabot.yml'), url);
-          assert.equal(options.method, 'PUT');
-          writes.push(JSON.parse(options.body));
-          return Response.json({});
-        }
+        fetchImpl: api.fetchImpl
       });
       assert.equal(summary.warned, 1);
       assert.equal(summary.updated + summary.created + summary.unchanged + summary.failed, 0);
       assert.match(warnings[0], fetchFails ? /Could not read Cargo manifests/ : /Could not parse Cargo.toml/);
       if (hasExisting) {
-        assert.deepEqual(writes, []);
+        assert.deepEqual(api.writes(), []);
+        assert.equal(files.get(path), existing);
         assert.match(warnings[1], /left unchanged/);
       } else {
-        assert.equal(writes.length, 1);
-        assert.equal(writes[0].sha, undefined);
-        const content = Buffer.from(writes[0].content, 'base64').toString();
+        assert.equal(api.commits().length, 1);
+        const content = files.get(path);
         assert.match(content, /package-ecosystem: gomod/);
         assert.doesNotMatch(content, /package-ecosystem: cargo/);
         assert.match(warnings[1], /created without Cargo entries/);
