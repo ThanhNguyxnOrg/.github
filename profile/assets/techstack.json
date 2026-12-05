@@ -27,7 +27,8 @@
             "StepDSA",
             "Techstack-Studio",
             "ThanhNguyxnOrg.github.io"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "javascript",
@@ -43,7 +44,8 @@
             "SkillGauge",
             "Techstack-Studio",
             "WriteCanvas"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "python",
@@ -57,7 +59,8 @@
             "cp-sync",
             "judgeloom-core",
             "LayoutLingua"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "css3",
@@ -70,7 +73,8 @@
             "SkillGauge",
             "Snapbooth",
             "WriteCanvas"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         },
         {
           "id": "rust",
@@ -82,7 +86,8 @@
             "Locsight",
             "MobiTether",
             "PurgeKit"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "go",
@@ -92,7 +97,8 @@
           "repos": [
             "judgeloom-core",
             "lagvex"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "html5",
@@ -102,7 +108,8 @@
           "repos": [
             "ForgeHelm",
             "Pixelcraft"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "gnubash",
@@ -111,7 +118,8 @@
           "docsUrl": "https://www.gnu.org/software/bash/",
           "repos": [
             "git-account-switcher"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "cpp",
@@ -120,7 +128,8 @@
           "docsUrl": "https://isocpp.org/",
           "repos": [
             "ClipForge"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "latex",
@@ -129,7 +138,8 @@
           "docsUrl": "https://www.latex-project.org/",
           "repos": [
             "LayoutLingua"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         }
       ]
     },
@@ -148,7 +158,8 @@
             "Snapbooth",
             "Techstack-Studio",
             "ThanhNguyxnOrg.github.io"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "vite",
@@ -160,7 +171,8 @@
             "Snapbooth",
             "Techstack-Studio",
             "ThanhNguyxnOrg.github.io"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "tailwindcss",
@@ -171,7 +183,8 @@
             "ForgeHelm",
             "Techstack-Studio",
             "ThanhNguyxnOrg.github.io"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "tauri",
@@ -182,7 +195,8 @@
             "Locsight",
             "MobiTether",
             "PurgeKit"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "threedotjs",
@@ -193,7 +207,8 @@
             "AFTERFRAME-THE-LAST-LOOP",
             "blendops",
             "ThanhNguyxnOrg.github.io"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "electron",
@@ -202,7 +217,8 @@
           "docsUrl": "https://www.electronjs.org",
           "repos": [
             "WriteCanvas"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "nuxt",
@@ -211,7 +227,8 @@
           "docsUrl": "https://nuxt.com/",
           "repos": [
             "cogmint"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "svelte",
@@ -220,7 +237,8 @@
           "docsUrl": "https://svelte.dev/",
           "repos": [
             "PurgeKit"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "vuedotjs",
@@ -229,7 +247,8 @@
           "docsUrl": "https://vuejs.org/",
           "repos": [
             "cogmint"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "webgl",
@@ -238,7 +257,8 @@
           "docsUrl": "https://www.khronos.org/legal/trademarks",
           "repos": [
             "AFTERFRAME-THE-LAST-LOOP"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         }
       ]
     },
@@ -252,7 +272,8 @@
           "docsUrl": "https://docs.celeryproject.org/",
           "repos": [
             "judgeloom-core"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         },
         {
           "id": "django",
@@ -261,7 +282,8 @@
           "docsUrl": "https://www.djangoproject.com/",
           "repos": [
             "judgeloom-core"
-          ]
+          ],
+          "filter": null
         }
       ]
     },
@@ -275,7 +297,8 @@
           "docsUrl": "https://www.postgresql.org/",
           "repos": [
             "judgeloom-core"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         },
         {
           "id": "redis",
@@ -284,7 +307,8 @@
           "docsUrl": "https://redis.io/",
           "repos": [
             "judgeloom-core"
-          ]
+          ],
+          "filter": null
         }
       ]
     },
@@ -300,7 +324,8 @@
             "chromadna",
             "MobiTether",
             "SkillGauge"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "claude",
@@ -310,7 +335,8 @@
           "repos": [
             "blendops",
             "cogmint"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "anthropic",
@@ -319,7 +345,8 @@
           "docsUrl": "https://www.anthropic.com",
           "repos": [
             "cogmint"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "deepseek",
@@ -328,7 +355,8 @@
           "docsUrl": "https://www.deepseek.com/",
           "repos": [
             "LayoutLingua"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "googlegemini",
@@ -337,7 +365,8 @@
           "docsUrl": "https://gemini.google.com",
           "repos": [
             "LayoutLingua"
-          ]
+          ],
+          "filter": "invert(1) hue-rotate(180deg)"
         }
       ]
     },
@@ -351,7 +380,8 @@
           "docsUrl": "https://aws.amazon.com/",
           "repos": [
             "awesome-cert-sherpa"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "azure",
@@ -360,7 +390,8 @@
           "docsUrl": "https://azure.microsoft.com/",
           "repos": [
             "awesome-cert-sherpa"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         },
         {
           "id": "docker",
@@ -369,7 +400,8 @@
           "docsUrl": "https://www.docker.com/",
           "repos": [
             "judgeloom-core"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "githubactions",
@@ -378,7 +410,8 @@
           "docsUrl": "https://github.com/features/actions",
           "repos": [
             "cp-sync"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "googlecloud",
@@ -387,7 +420,8 @@
           "docsUrl": "https://cloud.google.com",
           "repos": [
             "awesome-cert-sherpa"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "kubernetes",
@@ -396,7 +430,8 @@
           "docsUrl": "https://kubernetes.io/",
           "repos": [
             "awesome-cert-sherpa"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "terraform",
@@ -405,7 +440,8 @@
           "docsUrl": "https://developer.hashicorp.com/terraform",
           "repos": [
             "awesome-cert-sherpa"
-          ]
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
         }
       ]
     },
@@ -421,7 +457,8 @@
             "blendops",
             "cogmint",
             "Pixelcraft"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "github",
@@ -432,7 +469,8 @@
             ".github",
             "ForgeHelm",
             "git-account-switcher"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "blender",
@@ -441,7 +479,8 @@
           "docsUrl": "https://www.blender.org/",
           "repos": [
             "blendops"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "cmake",
@@ -450,7 +489,8 @@
           "docsUrl": "https://cmake.org/",
           "repos": [
             "ClipForge"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "cursor",
@@ -459,7 +499,8 @@
           "docsUrl": "https://cursor.com/",
           "repos": [
             "Pixelcraft"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "docusaurus",
@@ -468,7 +509,8 @@
           "docsUrl": "https://docusaurus.io/",
           "repos": [
             "awesome-cert-sherpa"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "git",
@@ -477,7 +519,8 @@
           "docsUrl": "https://git-scm.com/",
           "repos": [
             "git-account-switcher"
-          ]
+          ],
+          "filter": null
         },
         {
           "id": "powershell",
@@ -486,7 +529,8 @@
           "docsUrl": "https://learn.microsoft.com/en-us/powershell/",
           "repos": [
             "git-account-switcher"
-          ]
+          ],
+          "filter": null
         }
       ]
     }

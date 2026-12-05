@@ -218,6 +218,21 @@ def luminance(hex_color):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def relative_luminance(hex_color):
+    hex_color = hex_color.lstrip("#")
+    if len(hex_color) == 3:
+        hex_color = "".join(c * 2 for c in hex_color)
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+TONE_FILTERS = {
+    "dark": "invert(1) hue-rotate(180deg)",
+    "dim": "brightness(1.8) saturate(1.2)",
+}
+
+
 def icon_tone(markup):
     """'dark' or 'light' when every painted color of a logo sits at one end of the luminance range."""
     colors = re.findall(r'(?:fill|stroke)(?:="|:)\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b', markup)
@@ -226,6 +241,9 @@ def icon_tone(markup):
         return "dark"
     if max(lums) < 0.22:
         return "dark"
+    # Below ~4:1 contrast against the dark tiles (WCAG relative luminance).
+    if max(relative_luminance(c) for c in colors) < 0.19:
+        return "dim"
     if min(lums) > 0.85:
         return "light"
     return None
@@ -258,8 +276,8 @@ def render_techstack_svg(stack, catalog, svgs, theme, repo_count, tones=None):
                 plural = "repo" if len(repo_names) == 1 else "repos"
                 inner = nest_svg(svgs[icon["id"]], f"{x + ICON_INSET:g}", f"{y + ICON_INSET:g}", TILE - 2 * ICON_INSET)
                 tone = tones.get(icon["id"]) if tones is not None else icon_tone(svgs[icon["id"]])
-                if tone == "dark":
-                    inner = f'<g style="filter:invert(1) hue-rotate(180deg)">{inner}</g>'
+                if tone in TONE_FILTERS:
+                    inner = f'<g style="filter:{TONE_FILTERS[tone]}">{inner}</g>'
                 parts.append(
                     f'<g><title>{html_escape(icon["name"])} \u00b7 {len(repo_names)} {plural}</title>'
                     f'<rect x="{x:g}" y="{y}" width="{TILE}" height="{TILE}" rx="14" fill="{colors["tile"]}" '
@@ -418,7 +436,7 @@ def group_stack(stack, catalog):
     ]
 
 
-def render_techstack_json(stack, catalog, org="ThanhNguyxnOrg"):
+def render_techstack_json(stack, catalog, org="ThanhNguyxnOrg", tones=None):
     """Machine-readable stack for other org surfaces (the org website bakes it)."""
     groups = [
         {
@@ -430,6 +448,7 @@ def render_techstack_json(stack, catalog, org="ThanhNguyxnOrg"):
                     "svg": f"{STUDIO}/{icon['svg']}",
                     "docsUrl": icon.get("docsUrl") or STUDIO,
                     "repos": repo_names,
+                    "filter": TONE_FILTERS.get((tones or {}).get(icon["id"])),
                 }
                 for icon, repo_names in items
             ],
@@ -552,7 +571,7 @@ def main():
             assets[f"{ASSET_DIR}/techstack-{theme}.svg"] = render_techstack_svg(
                 stack, catalog, svgs, theme, len(repos), tones
             )
-        assets[f"{ASSET_DIR}/techstack.json"] = render_techstack_json(stack, catalog, args.org)
+        assets[f"{ASSET_DIR}/techstack.json"] = render_techstack_json(stack, catalog, args.org, tones)
         readme.append((TECH_START, TECH_END, render_techstack(stack, catalog, args.org)))
         stack_doc.append((TECH_INDEX_START, TECH_INDEX_END, render_techstack_index(stack, catalog, args.org)))
 

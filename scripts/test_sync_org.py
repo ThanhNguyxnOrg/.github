@@ -88,6 +88,7 @@ class SyncOrgTests(unittest.TestCase):
         self.assertEqual(sync_org.icon_tone('<path fill="#000000"/><path style="fill:#111"/>'), "dark")
         self.assertEqual(sync_org.icon_tone('<path fill="#FFFFFF"/>'), "light")
         self.assertIsNone(sync_org.icon_tone('<path fill="#3178C6"/><path fill="#FFFFFF"/>'))
+        self.assertEqual(sync_org.icon_tone('<path fill="#008080"/>'), "dim")
 
     def test_techstack_svg_inlines_logos_and_inverts_dark_ones(self) -> None:
         svgs = {
@@ -112,6 +113,9 @@ class SyncOrgTests(unittest.TestCase):
         self.assertEqual([g["category"] for g in data["groups"]], ["Languages", "Frontend"])
         self.assertEqual(data["groups"][0]["items"][0]["svg"], f"{sync_org.STUDIO}/icons/animated/go.svg")
         self.assertEqual(data["groups"][0]["items"][0]["repos"], ["a", "b"])
+        self.assertIsNone(data["groups"][0]["items"][0]["filter"])
+        dimmed = json.loads(sync_org.render_techstack_json({"go": ["a"]}, self.CATALOG, tones={"go": "dim"}))
+        self.assertEqual(dimmed["groups"][0]["items"][0]["filter"], sync_org.TONE_FILTERS["dim"])
 
     def test_render_techstack_uses_themed_picture(self) -> None:
         rendered = sync_org.render_techstack({"react": ["a"]}, self.CATALOG)

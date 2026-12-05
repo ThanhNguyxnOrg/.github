@@ -119,7 +119,7 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
-| [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | <a href="https://github.com/ThanhNguyxnOrg/cp-sync/releases/tag/v1.6.1"><img src="https://img.shields.io/badge/v1.6.1-6366F1?style=flat-square&logo=github" alt="v1.6.1" /></a> | 2026-12-05 |
+| [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | <a href="https://github.com/ThanhNguyxnOrg/cp-sync/releases/tag/v1.6.2"><img src="https://img.shields.io/badge/v1.6.2-6366F1?style=flat-square&logo=github" alt="v1.6.2" /></a> | 2026-12-05 |
 | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/v0.3.0-6366F1?style=flat-square&logo=github" alt="v0.3.0" /></a> | 2026-12-05 |
 | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | <a href="https://github.com/ThanhNguyxnOrg/git-account-switcher/releases/tag/v1.0.1"><img src="https://img.shields.io/badge/v1.0.1-6366F1?style=flat-square&logo=github" alt="v1.0.1" /></a> | 2026-12-05 |
 | [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/v0.1.0-6366F1?style=flat-square&logo=github" alt="v0.1.0" /></a> | 2026-12-05 |
