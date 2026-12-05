@@ -96,7 +96,7 @@ test('onboarding writes all managed templates to each eligible default branch', 
 
 test('onboarding replaces CODEOWNERS before removing legacy copies and does not rewrite it on later runs', async t => {
   const codeowners = fs.readFileSync(new URL('../CODEOWNERS', import.meta.url), 'utf8');
-  assert.deepEqual(codeowners.split('\n').filter(line => line && !line.startsWith('#')), ['* @ThanhNguyxnOrg/owner']);
+  assert.deepEqual(codeowners.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#')), []);
 
   const repo = {
     name: 'demo',
@@ -112,11 +112,12 @@ test('onboarding replaces CODEOWNERS before removing legacy copies and does not 
   for (const scenario of [
     { name: 'create', seed: false, fail: false },
     { name: 'update', seed: true, fail: false },
+    { name: 'replace the previous owner rule', seed: true, fail: false, contents: '* @ThanhNguyxnOrg/owner\n' },
     { name: 'failed update keeps the old files', seed: true, fail: true }
   ]) await t.test(scenario.name, async () => {
     const requests = [];
     const files = new Map(legacyPaths.map((path, index) => [path, { sha: 'legacy-' + index, content: oldContents }]));
-    if (scenario.seed) files.set(canonicalPath, { sha: 'old-sha', content: oldContents });
+    if (scenario.seed) files.set(canonicalPath, { sha: 'old-sha', content: scenario.contents ?? oldContents });
     const fetchImpl = async (url, options) => {
       const { pathname, searchParams } = new URL(url);
       if (pathname === '/orgs/ThanhNguyxnOrg/repos') {
