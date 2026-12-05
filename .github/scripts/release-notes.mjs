@@ -2,6 +2,7 @@ import fs from 'node:fs';
 
 const config = JSON.parse(fs.readFileSync(new URL('../../release-policy.json', import.meta.url), 'utf8'));
 const generatedSyncSubjects = new Set([
+  'chore: onboard ThanhNguyxnAgent PR event workflow',
   'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]',
   'chore: sync managed Dependabot configuration',
   'chore: sync centrally managed CODEOWNERS',

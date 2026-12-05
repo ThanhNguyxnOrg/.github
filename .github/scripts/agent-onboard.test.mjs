@@ -159,7 +159,7 @@ test('onboarding writes all managed templates to each eligible default branch', 
     fs.readFileSync(new URL('../templates/agent-pr-trigger.yml', import.meta.url), 'utf8'));
 });
 
-test('unchanged non-workflow files do not prevent skipping CI for a workflow-only batch', async () => {
+test('workflow-only batches also leave CI enabled', async () => {
   const repo = { name: 'demo', full_name: 'ThanhNguyxnOrg/demo', default_branch: 'main' };
   const codeowners = '# Central CODEOWNERS\n';
   const files = new Map([['.github/CODEOWNERS', codeowners]]);
@@ -171,7 +171,7 @@ test('unchanged non-workflow files do not prevent skipping CI for a workflow-onl
   });
   assert.equal(summary.created, 1);
   assert.equal(summary.unchanged, 1);
-  assert.equal(api.commits()[0].message.headline, 'chore: sync ThanhNguyxnAgent managed files [skip ci]');
+  assert.equal(api.commits()[0].message.headline, 'chore: sync ThanhNguyxnAgent managed files');
 });
 
 test('onboarding replaces CODEOWNERS in the same commit as legacy removals and does not rewrite it on later runs', async t => {
@@ -296,7 +296,7 @@ test('onboarding bootstraps missing branches with create-only Contents writes', 
     assert.equal(summary.created, workflows.length + 2);
     assert.equal(api.commits().length, 0);
     assert.deepEqual(api.writes().map(({ method, path, body }) => [method, path, body.message]), [
-      ...workflows.map(({ path }) => ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/' + path, 'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]']),
+      ...workflows.map(({ path }) => ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/' + path, 'chore: onboard ThanhNguyxnAgent PR event workflow']),
       ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/.github/dependabot.yml', 'chore: sync managed Dependabot configuration'],
       ['PUT', '/repos/ThanhNguyxnOrg/demo/contents/.github/CODEOWNERS', 'chore: sync centrally managed CODEOWNERS']
     ]);

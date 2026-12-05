@@ -273,7 +273,7 @@ async function bootstrapManagedFile(request, repo, change, summary, log) {
   }
   const message = path === CODEOWNERS_PATH ? 'chore: sync centrally managed CODEOWNERS'
     : path === DEPENDABOT_PATH ? 'chore: sync managed Dependabot configuration'
-      : 'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]';
+      : 'chore: onboard ThanhNguyxnAgent PR event workflow';
   await request('/repos/' + repo.full_name + '/contents/' + encodedPath(path), {
     method: 'PUT',
     body: { message, branch: repo.default_branch, content: Buffer.from(content, 'utf8').toString('base64') }
@@ -298,7 +298,6 @@ async function commitManagedChanges(request, repo, head, changes) {
     if (action === 'remove') deletions.push({ path });
     else additions.push({ path, contents: Buffer.from(content, 'utf8').toString('base64') });
   }
-  const workflowOnly = changes.every(({ path }) => /^\.github\/workflows\/agent-pr-[^/]+\.yml$/.test(path));
   const result = await request('/graphql', {
     method: 'POST',
     body: {
@@ -306,7 +305,7 @@ async function commitManagedChanges(request, repo, head, changes) {
       variables: { input: {
         branch: { repositoryNameWithOwner: repo.full_name, branchName: repo.default_branch },
         expectedHeadOid: head,
-        message: { headline: SYNC_SUBJECT + (workflowOnly ? ' [skip ci]' : '') },
+        message: { headline: SYNC_SUBJECT },
         fileChanges: { additions, deletions }
       } }
     }
