@@ -4,19 +4,7 @@
 
 # Tech Stack
 
-<div align="center">
-  <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=ts,js,py,go,rust,powershell&perline=6" alt="Core language icons" />
-  </a>
-</div>
-
-<div align="center">
-  <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=vue,svelte,react,tauri,docker,nodejs,express,git&perline=8" alt="Platform and tooling icons" />
-  </a>
-</div>
-
-The stack reflects what the organization actually ships. Language counts update automatically.
+The stack reflects what the organization actually ships. Everything below updates automatically from each repository's languages and topics, with animated logos from [Tech Stack Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio).
 
 <!-- AUTO-STACK-START -->
 ## By the numbers (live)
@@ -28,74 +16,88 @@ The stack reflects what the organization actually ships. Language counts update 
 
 ---
 
-### Core Languages
+## Technologies by repository (live)
 
-<div align="center">
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript" />
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Go-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
-  <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
-  <img src="https://img.shields.io/badge/PowerShell-5391FE?style=flat-square&logo=powershell&logoColor=white" alt="PowerShell" />
-</div>
+<!-- AUTO-TECHSTACK-INDEX-START -->
+### Languages
 
-TypeScript and JavaScript carry most repositories. Python powers research and platform work. Go and Rust power systems tooling. PowerShell powers Windows-first utilities.
-
----
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/typescript.svg" width="28" height="28" alt="TypeScript" /> | TypeScript | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP), [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub), [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa), [chess-on-glass](https://github.com/ThanhNguyxnOrg/chess-on-glass), [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex), [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [StepDSA](https://github.com/ThanhNguyxnOrg/StepDSA), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/javascript.svg" width="28" height="28" alt="JavaScript" /> | JavaScript | [blendops](https://github.com/ThanhNguyxnOrg/blendops), [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/python.svg" width="28" height="28" alt="Python" /> | Python | [.github](https://github.com/ThanhNguyxnOrg/.github), [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub), [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync), [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/css3.svg" width="28" height="28" alt="CSS" /> | CSS | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/rust.svg" width="28" height="28" alt="Rust" /> | Rust | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg" width="28" height="28" alt="Go" /> | Go | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg" width="28" height="28" alt="HTML5" /> | HTML5 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg" width="28" height="28" alt="Bash" /> | Bash | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg" width="28" height="28" alt="C++" /> | C++ | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg" width="28" height="28" alt="LaTeX" /> | LaTeX | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
 
 ### Frontend
 
-<div align="center">
-  <img src="https://img.shields.io/badge/Vue-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue" />
-  <img src="https://img.shields.io/badge/Svelte-FF3E00?style=flat-square&logo=svelte&logoColor=white" alt="Svelte" />
-  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" />
-  <img src="https://img.shields.io/badge/Tailwind-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-</div>
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/react.svg" width="28" height="28" alt="React" /> | React | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/vite.svg" width="28" height="28" alt="Vite" /> | Vite | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tailwindcss.svg" width="28" height="28" alt="Tailwind CSS" /> | Tailwind CSS | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tauri.svg" width="28" height="28" alt="Tauri" /> | Tauri | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/threedotjs.svg" width="28" height="28" alt="Three.js" /> | Three.js | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP), [blendops](https://github.com/ThanhNguyxnOrg/blendops), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/electron.svg" width="28" height="28" alt="Electron" /> | Electron | [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nuxt.svg" width="28" height="28" alt="Nuxt" /> | Nuxt | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/svelte.svg" width="28" height="28" alt="Svelte" /> | Svelte | [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/vuedotjs.svg" width="28" height="28" alt="Vue.js" /> | Vue.js | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/webgl.svg" width="28" height="28" alt="WebGL" /> | WebGL | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP) |
 
-React, Vue (Nuxt), and Svelte depending on the project. Tailwind CSS for styling.
+### Backend
 
----
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/celery.svg" width="28" height="28" alt="Celery" /> | Celery | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/django.svg" width="28" height="28" alt="Django" /> | Django | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
 
-### Backend, Data & Infra
+### Databases
 
-<div align="center">
-  <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
-  <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express" />
-  <img src="https://img.shields.io/badge/Django-092E20?style=flat-square&logo=django&logoColor=white" alt="Django" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis" />
-  <img src="https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
-</div>
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg" width="28" height="28" alt="PostgreSQL" /> | PostgreSQL | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/redis.svg" width="28" height="28" alt="Redis" /> | Redis | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
 
-Node.js with Express, Django with Channels and Celery, PostgreSQL, Redis, MongoDB, Docker.
+### AI & Agents
 
----
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/modelcontextprotocol.svg" width="28" height="28" alt="Model Context Protocol" /> | Model Context Protocol | [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claude.svg" width="28" height="28" alt="Claude" /> | Claude | [blendops](https://github.com/ThanhNguyxnOrg/blendops), [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/anthropic.svg" width="28" height="28" alt="Anthropic" /> | Anthropic | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/deepseek.svg" width="28" height="28" alt="DeepSeek" /> | DeepSeek | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/googlegemini.svg" width="28" height="28" alt="Gemini" /> | Gemini | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
 
-### AI & Automation
+### Cloud & DevOps
 
-<div align="center">
-  <img src="https://img.shields.io/badge/Anthropic-D97757?style=flat-square&logo=anthropic&logoColor=white" alt="Anthropic" />
-  <img src="https://img.shields.io/badge/MCP_Ready-7C3AED?style=flat-square" alt="MCP ready" />
-  <img src="https://img.shields.io/badge/Agent_Skills-22C55E?style=flat-square" alt="Agent skills" />
-  <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
-</div>
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/amazonaws.svg" width="28" height="28" alt="AWS" /> | AWS | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/azure.svg" width="28" height="28" alt="Azure" /> | Azure | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docker.svg" width="28" height="28" alt="Docker" /> | Docker | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/githubactions.svg" width="28" height="28" alt="GitHub Actions" /> | GitHub Actions | [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/googlecloud.svg" width="28" height="28" alt="Google Cloud" /> | Google Cloud | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/kubernetes.svg" width="28" height="28" alt="Kubernetes" /> | Kubernetes | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/terraform.svg" width="28" height="28" alt="Terraform" /> | Terraform | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
 
-Claude Code orchestration, MCP servers, agent skills, Gemini APIs, speech pipelines, GitHub Actions.
+### Developer tools
 
----
-
-### Tooling
-
-<div align="center">
-  <img src="https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white" alt="Git" />
-  <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" />
-  <img src="https://img.shields.io/badge/VS_Code-007ACC?style=flat-square&logo=visualstudiocode&logoColor=white" alt="VS Code" />
-  <img src="https://img.shields.io/badge/Windows-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
-  <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" />
-</div>
-
-Git, GitHub, VS Code, Windows, Linux — the daily drivers.
+| | Technology | Repositories |
+|---|---|---|
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claudecode.svg" width="28" height="28" alt="Claude Code" /> | Claude Code | [blendops](https://github.com/ThanhNguyxnOrg/blendops), [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/github.svg" width="28" height="28" alt="GitHub" /> | GitHub | [.github](https://github.com/ThanhNguyxnOrg/.github), [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/blender.svg" width="28" height="28" alt="Blender" /> | Blender | [blendops](https://github.com/ThanhNguyxnOrg/blendops) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cmake.svg" width="28" height="28" alt="CMake" /> | CMake | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cursor.svg" width="28" height="28" alt="Cursor" /> | Cursor | [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docusaurus.svg" width="28" height="28" alt="Docusaurus" /> | Docusaurus | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/source/git.svg" width="28" height="28" alt="Git" /> | Git | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/powershell.svg" width="28" height="28" alt="PowerShell" /> | PowerShell | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
+<!-- AUTO-TECHSTACK-INDEX-END -->
 
 ---
 

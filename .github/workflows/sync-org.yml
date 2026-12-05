@@ -8,7 +8,7 @@ on:
       - 'scripts/test_sync_org.py'
       - '.github/workflows/sync-org.yml'
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:

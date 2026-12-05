@@ -37,8 +37,8 @@ It keeps the public-facing profile and default documentation clean, organized, a
 - `docs/organization-secrets.md` → canonical inventory, scope, and least-privilege access policy for organization Actions secrets
 - `docs/organization-variables.md` → canonical inventory and scope policy for organization and repository Actions variables
 - `docs/reusable-workflows.md` → shared CI/release workflow contracts and guidance for platform-specific publishing credentials
-- `scripts/sync-org.py` → auto-syncs showcase tables from live org data
-- `.github/workflows/sync-org.yml` → daily sync job (cron + manual dispatch)
+- `scripts/sync-org.py` → auto-syncs the profile badges, animated tech stack (Tech Stack Studio logos), showcase cards, latest releases and docs tables from live org data
+- `.github/workflows/sync-org.yml` → sync job every 6 hours (cron + manual dispatch)
 
 ---
 
