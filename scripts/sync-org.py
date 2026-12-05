@@ -5,6 +5,7 @@ content around them is never touched:
 
 - profile/README.md: org badges, animated tech stack, showcase cards, latest releases
 - profile/assets/techstack-{dark,light}.svg: themed tech stack banners with the logos inlined
+- profile/assets/techstack.json: the same stack as data for the org website
 - docs/projects.md: full repository table and repository count badge
 - docs/stack.md: language counts and per-technology repository index
 
@@ -417,6 +418,27 @@ def group_stack(stack, catalog):
     ]
 
 
+def render_techstack_json(stack, catalog, org="ThanhNguyxnOrg"):
+    """Machine-readable stack for other org surfaces (the org website bakes it)."""
+    groups = [
+        {
+            "category": CATEGORY_LABELS.get(cat, cat),
+            "items": [
+                {
+                    "id": icon["id"],
+                    "name": icon["name"],
+                    "svg": f"{STUDIO}/{icon['svg']}",
+                    "docsUrl": icon.get("docsUrl") or STUDIO,
+                    "repos": repo_names,
+                }
+                for icon, repo_names in items
+            ],
+        }
+        for cat, items in group_stack(stack, catalog)
+    ]
+    return json.dumps({"org": org, "source": STUDIO, "groups": groups}, indent=2) + "\n"
+
+
 def techstack_asset_url(org, theme):
     return f"https://raw.githubusercontent.com/{org}/.github/main/{ASSET_DIR}/techstack-{theme}.svg?sanitize=true"
 
@@ -530,6 +552,7 @@ def main():
             assets[f"{ASSET_DIR}/techstack-{theme}.svg"] = render_techstack_svg(
                 stack, catalog, svgs, theme, len(repos), tones
             )
+        assets[f"{ASSET_DIR}/techstack.json"] = render_techstack_json(stack, catalog, args.org)
         readme.append((TECH_START, TECH_END, render_techstack(stack, catalog, args.org)))
         stack_doc.append((TECH_INDEX_START, TECH_INDEX_END, render_techstack_index(stack, catalog, args.org)))
 

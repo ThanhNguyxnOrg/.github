@@ -1,0 +1,494 @@
+{
+  "org": "ThanhNguyxnOrg",
+  "source": "https://thanhnguyxnorg.github.io/Techstack-Studio",
+  "groups": [
+    {
+      "category": "Languages",
+      "items": [
+        {
+          "id": "typescript",
+          "name": "TypeScript",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/typescript.svg",
+          "docsUrl": "https://www.typescriptlang.org/",
+          "repos": [
+            "AFTERFRAME-THE-LAST-LOOP",
+            "apidex-hub",
+            "awesome-cert-sherpa",
+            "chess-on-glass",
+            "cogmint",
+            "lagvex",
+            "LayoutLingua",
+            "Locsight",
+            "MobiTether",
+            "Pixelcraft",
+            "PurgeKit",
+            "SkillGauge",
+            "Snapbooth",
+            "StepDSA",
+            "Techstack-Studio",
+            "ThanhNguyxnOrg.github.io"
+          ]
+        },
+        {
+          "id": "javascript",
+          "name": "JavaScript",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/javascript.svg",
+          "docsUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+          "repos": [
+            "blendops",
+            "chromadna",
+            "ForgeHelm",
+            "lumeo",
+            "Pixelcraft",
+            "SkillGauge",
+            "Techstack-Studio",
+            "WriteCanvas"
+          ]
+        },
+        {
+          "id": "python",
+          "name": "Python",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/python.svg",
+          "docsUrl": "https://www.python.org/",
+          "repos": [
+            ".github",
+            "apidex-hub",
+            "chromadna",
+            "cp-sync",
+            "judgeloom-core",
+            "LayoutLingua"
+          ]
+        },
+        {
+          "id": "css3",
+          "name": "CSS",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/css3.svg",
+          "docsUrl": "https://www.w3.org/Style/CSS/",
+          "repos": [
+            "ForgeHelm",
+            "lumeo",
+            "SkillGauge",
+            "Snapbooth",
+            "WriteCanvas"
+          ]
+        },
+        {
+          "id": "rust",
+          "name": "Rust",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/rust.svg",
+          "docsUrl": "https://www.rust-lang.org",
+          "repos": [
+            "cogmint",
+            "Locsight",
+            "MobiTether",
+            "PurgeKit"
+          ]
+        },
+        {
+          "id": "go",
+          "name": "Go",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg",
+          "docsUrl": "https://go.dev/",
+          "repos": [
+            "judgeloom-core",
+            "lagvex"
+          ]
+        },
+        {
+          "id": "html5",
+          "name": "HTML5",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg",
+          "docsUrl": "https://html.spec.whatwg.org/",
+          "repos": [
+            "ForgeHelm",
+            "Pixelcraft"
+          ]
+        },
+        {
+          "id": "gnubash",
+          "name": "Bash",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg",
+          "docsUrl": "https://www.gnu.org/software/bash/",
+          "repos": [
+            "git-account-switcher"
+          ]
+        },
+        {
+          "id": "cpp",
+          "name": "C++",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg",
+          "docsUrl": "https://isocpp.org/",
+          "repos": [
+            "ClipForge"
+          ]
+        },
+        {
+          "id": "latex",
+          "name": "LaTeX",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg",
+          "docsUrl": "https://www.latex-project.org/",
+          "repos": [
+            "LayoutLingua"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "Frontend",
+      "items": [
+        {
+          "id": "react",
+          "name": "React",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/react.svg",
+          "docsUrl": "https://react.dev/",
+          "repos": [
+            "AFTERFRAME-THE-LAST-LOOP",
+            "Locsight",
+            "MobiTether",
+            "Snapbooth",
+            "Techstack-Studio",
+            "ThanhNguyxnOrg.github.io"
+          ]
+        },
+        {
+          "id": "vite",
+          "name": "Vite",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/vite.svg",
+          "docsUrl": "https://vite.dev/",
+          "repos": [
+            "AFTERFRAME-THE-LAST-LOOP",
+            "Snapbooth",
+            "Techstack-Studio",
+            "ThanhNguyxnOrg.github.io"
+          ]
+        },
+        {
+          "id": "tailwindcss",
+          "name": "Tailwind CSS",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tailwindcss.svg",
+          "docsUrl": "https://tailwindcss.com/",
+          "repos": [
+            "ForgeHelm",
+            "Techstack-Studio",
+            "ThanhNguyxnOrg.github.io"
+          ]
+        },
+        {
+          "id": "tauri",
+          "name": "Tauri",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tauri.svg",
+          "docsUrl": "https://tauri.app/",
+          "repos": [
+            "Locsight",
+            "MobiTether",
+            "PurgeKit"
+          ]
+        },
+        {
+          "id": "threedotjs",
+          "name": "Three.js",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/threedotjs.svg",
+          "docsUrl": "https://threejs.org/",
+          "repos": [
+            "AFTERFRAME-THE-LAST-LOOP",
+            "blendops",
+            "ThanhNguyxnOrg.github.io"
+          ]
+        },
+        {
+          "id": "electron",
+          "name": "Electron",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/electron.svg",
+          "docsUrl": "https://www.electronjs.org",
+          "repos": [
+            "WriteCanvas"
+          ]
+        },
+        {
+          "id": "nuxt",
+          "name": "Nuxt",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nuxt.svg",
+          "docsUrl": "https://nuxt.com/",
+          "repos": [
+            "cogmint"
+          ]
+        },
+        {
+          "id": "svelte",
+          "name": "Svelte",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/svelte.svg",
+          "docsUrl": "https://svelte.dev/",
+          "repos": [
+            "PurgeKit"
+          ]
+        },
+        {
+          "id": "vuedotjs",
+          "name": "Vue.js",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/vuedotjs.svg",
+          "docsUrl": "https://vuejs.org/",
+          "repos": [
+            "cogmint"
+          ]
+        },
+        {
+          "id": "webgl",
+          "name": "WebGL",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/webgl.svg",
+          "docsUrl": "https://www.khronos.org/legal/trademarks",
+          "repos": [
+            "AFTERFRAME-THE-LAST-LOOP"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "Backend",
+      "items": [
+        {
+          "id": "celery",
+          "name": "Celery",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/celery.svg",
+          "docsUrl": "https://docs.celeryproject.org/",
+          "repos": [
+            "judgeloom-core"
+          ]
+        },
+        {
+          "id": "django",
+          "name": "Django",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/django.svg",
+          "docsUrl": "https://www.djangoproject.com/",
+          "repos": [
+            "judgeloom-core"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "Databases",
+      "items": [
+        {
+          "id": "postgresql",
+          "name": "PostgreSQL",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg",
+          "docsUrl": "https://www.postgresql.org/",
+          "repos": [
+            "judgeloom-core"
+          ]
+        },
+        {
+          "id": "redis",
+          "name": "Redis",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/redis.svg",
+          "docsUrl": "https://redis.io/",
+          "repos": [
+            "judgeloom-core"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "AI & Agents",
+      "items": [
+        {
+          "id": "modelcontextprotocol",
+          "name": "Model Context Protocol",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/modelcontextprotocol.svg",
+          "docsUrl": "https://modelcontextprotocol.io/",
+          "repos": [
+            "chromadna",
+            "MobiTether",
+            "SkillGauge"
+          ]
+        },
+        {
+          "id": "claude",
+          "name": "Claude",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claude.svg",
+          "docsUrl": "https://claude.ai/",
+          "repos": [
+            "blendops",
+            "cogmint"
+          ]
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/anthropic.svg",
+          "docsUrl": "https://www.anthropic.com",
+          "repos": [
+            "cogmint"
+          ]
+        },
+        {
+          "id": "deepseek",
+          "name": "DeepSeek",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/deepseek.svg",
+          "docsUrl": "https://www.deepseek.com/",
+          "repos": [
+            "LayoutLingua"
+          ]
+        },
+        {
+          "id": "googlegemini",
+          "name": "Gemini",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/googlegemini.svg",
+          "docsUrl": "https://gemini.google.com",
+          "repos": [
+            "LayoutLingua"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "Cloud & DevOps",
+      "items": [
+        {
+          "id": "amazonaws",
+          "name": "AWS",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/amazonaws.svg",
+          "docsUrl": "https://aws.amazon.com/",
+          "repos": [
+            "awesome-cert-sherpa"
+          ]
+        },
+        {
+          "id": "azure",
+          "name": "Azure",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/azure.svg",
+          "docsUrl": "https://azure.microsoft.com/",
+          "repos": [
+            "awesome-cert-sherpa"
+          ]
+        },
+        {
+          "id": "docker",
+          "name": "Docker",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docker.svg",
+          "docsUrl": "https://www.docker.com/",
+          "repos": [
+            "judgeloom-core"
+          ]
+        },
+        {
+          "id": "githubactions",
+          "name": "GitHub Actions",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/githubactions.svg",
+          "docsUrl": "https://github.com/features/actions",
+          "repos": [
+            "cp-sync"
+          ]
+        },
+        {
+          "id": "googlecloud",
+          "name": "Google Cloud",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/googlecloud.svg",
+          "docsUrl": "https://cloud.google.com",
+          "repos": [
+            "awesome-cert-sherpa"
+          ]
+        },
+        {
+          "id": "kubernetes",
+          "name": "Kubernetes",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/kubernetes.svg",
+          "docsUrl": "https://kubernetes.io/",
+          "repos": [
+            "awesome-cert-sherpa"
+          ]
+        },
+        {
+          "id": "terraform",
+          "name": "Terraform",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/terraform.svg",
+          "docsUrl": "https://developer.hashicorp.com/terraform",
+          "repos": [
+            "awesome-cert-sherpa"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "Developer tools",
+      "items": [
+        {
+          "id": "claudecode",
+          "name": "Claude Code",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claudecode.svg",
+          "docsUrl": "https://docs.anthropic.com/en/docs/claude-code",
+          "repos": [
+            "blendops",
+            "cogmint",
+            "Pixelcraft"
+          ]
+        },
+        {
+          "id": "github",
+          "name": "GitHub",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/github.svg",
+          "docsUrl": "https://github.com/",
+          "repos": [
+            ".github",
+            "ForgeHelm",
+            "git-account-switcher"
+          ]
+        },
+        {
+          "id": "blender",
+          "name": "Blender",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/blender.svg",
+          "docsUrl": "https://www.blender.org/",
+          "repos": [
+            "blendops"
+          ]
+        },
+        {
+          "id": "cmake",
+          "name": "CMake",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cmake.svg",
+          "docsUrl": "https://cmake.org/",
+          "repos": [
+            "ClipForge"
+          ]
+        },
+        {
+          "id": "cursor",
+          "name": "Cursor",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cursor.svg",
+          "docsUrl": "https://cursor.com/",
+          "repos": [
+            "Pixelcraft"
+          ]
+        },
+        {
+          "id": "docusaurus",
+          "name": "Docusaurus",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docusaurus.svg",
+          "docsUrl": "https://docusaurus.io/",
+          "repos": [
+            "awesome-cert-sherpa"
+          ]
+        },
+        {
+          "id": "git",
+          "name": "Git",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/source/git.svg",
+          "docsUrl": "https://git-scm.com/",
+          "repos": [
+            "git-account-switcher"
+          ]
+        },
+        {
+          "id": "powershell",
+          "name": "PowerShell",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/powershell.svg",
+          "docsUrl": "https://learn.microsoft.com/en-us/powershell/",
+          "repos": [
+            "git-account-switcher"
+          ]
+        }
+      ]
+    }
+  ]
+}

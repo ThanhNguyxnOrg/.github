@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import tempfile
+import json
 import unittest
 import xml.etree.ElementTree as ET
 import urllib.error
@@ -105,6 +106,12 @@ class SyncOrgTests(unittest.TestCase):
         self.assertGreater(themed.index("filter:invert(1)"), themed.index("<title>React"))
         self.assertIn("<title>Go \u00b7 2 repos</title>", dark)
         self.assertLess(dark.index("LANGUAGES"), dark.index("FRONTEND"))
+
+    def test_techstack_json_lists_groups_with_absolute_logo_urls(self) -> None:
+        data = json.loads(sync_org.render_techstack_json({"react": ["a"], "go": ["a", "b"]}, self.CATALOG))
+        self.assertEqual([g["category"] for g in data["groups"]], ["Languages", "Frontend"])
+        self.assertEqual(data["groups"][0]["items"][0]["svg"], f"{sync_org.STUDIO}/icons/animated/go.svg")
+        self.assertEqual(data["groups"][0]["items"][0]["repos"], ["a", "b"])
 
     def test_render_techstack_uses_themed_picture(self) -> None:
         rendered = sync_org.render_techstack({"react": ["a"]}, self.CATALOG)
