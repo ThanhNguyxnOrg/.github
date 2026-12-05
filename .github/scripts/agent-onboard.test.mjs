@@ -41,7 +41,7 @@ test('onboarding creates missing workflows, leaves custom workflows untouched, a
   assert.equal(decideWorkflowWrite({ encoding: 'base64', content: custom }, desired), 'conflict');
 });
 
-test('onboarding writes both managed templates to each eligible default branch', async () => {
+test('onboarding writes all managed templates to each eligible default branch', async () => {
   const requests = [];
   const repo = {
     name: 'demo',
@@ -68,16 +68,12 @@ test('onboarding writes both managed templates to each eligible default branch',
     organization: 'ThanhNguyxnOrg',
     fetchImpl,
     manageDependabot: false,
-    workflows: [
-      { path: '.github/workflows/agent-pr-signal.yml', content: MANAGED_MARKER + '\nname: signal\n' },
-      { path: '.github/workflows/agent-pr-worker.yml', content: MANAGED_MARKER + '\nname: worker\n' }
-    ],
     log: quietLog
   });
 
   assert.deepEqual(summary, {
     repositories: 1,
-    created: 2,
+    created: 3,
     updated: 0,
     unchanged: 0,
     warned: 0,
@@ -90,9 +86,12 @@ test('onboarding writes both managed templates to each eligible default branch',
     skipped: 0
   });
   const writes = requests.filter(request => request.method === 'PUT');
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3);
   assert.ok(writes.every(write => write.body.branch === 'trunk'));
   assert.ok(writes.every(write => write.url.includes('/repos/ThanhNguyxnOrg/demo/contents/')));
+  const trigger = writes.find(write => write.url.endsWith('/contents/.github/workflows/agent-pr-trigger.yml'));
+  assert.equal(Buffer.from(trigger.body.content, 'base64').toString('utf8'),
+    fs.readFileSync(new URL('../templates/agent-pr-trigger.yml', import.meta.url), 'utf8'));
 });
 
 test('onboarding replaces CODEOWNERS before removing legacy copies and does not rewrite it on later runs', async t => {
