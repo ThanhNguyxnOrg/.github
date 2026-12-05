@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { posix as path } from 'node:path';
 import { evaluateRequiredChecks, getRepositoryProfile } from './check-policy.mjs';
 import { releaseBodyFromChangelog } from './release-changelog.mjs';
 import { parseSemver, compareVersions, classifyConventionalCommit, makeReleaseNotes, releaseIntent, notesSincePublishedRelease } from './release-notes.mjs';
@@ -191,6 +192,26 @@ export function applyVersionFile(file, source, version) {
     return source.replace(expression, replacement);
   }
   throw new Error('Unsupported version-file kind for ' + file.path);
+}
+
+function cargoPackage(manifest) {
+  return manifest.split(/(?=^[ \t]*\[)/m)
+    .find(section => /^[ \t]*\[package\][ \t]*(?:#[^\r\n]*)?\r?\n/.test(section)) || '';
+}
+
+const cargoVersion = /^[ \t]*version[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
+const cargoName = /^[ \t]*name[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
+
+function updateCargoLock(lock, name, version, lockPath) {
+  const packages = lock.split(/(?=^[ \t]*\[\[package\]\][ \t]*\r?$)/m);
+  const matches = packages.filter(entry => /^[ \t]*\[\[package\]\]/.test(entry) &&
+    entry.match(cargoName)?.[2] === name && !/^[ \t]*source[ \t]*=/m.test(entry));
+  if (matches.length > 1) throw new Error('Ambiguous local Cargo package ' + name + ' in ' + lockPath);
+  if (!matches.length) return null;
+  if (!cargoVersion.test(matches[0])) throw new Error('Missing Cargo lock version for ' + name + ' in ' + lockPath);
+  packages[packages.indexOf(matches[0])] = matches[0].replace(cargoVersion,
+    (field, quote, current) => field.slice(0, -current.length - 1) + version + quote);
+  return packages.join('');
 }
 
 function conventionalCommitLink(fullName, commit) {
@@ -836,10 +857,39 @@ export async function cleanupReleaseBranch(fullName, branch, request = api) {
 
 export async function prepareReleaseChanges(fullName, headSha, nextVersion, notes, rule, request = api) {
   const changes = [];
+  const cargoLocks = new Map();
   for (const file of rule.versionFiles || []) {
     const source = await getFile(fullName, file.path, headSha, request);
     const updated = applyVersionFile(file, source, nextVersion);
     if (updated !== source) changes.push({ path: file.path, content: updated });
+    if (path.basename(file.path) !== 'Cargo.toml') continue;
+    const manifestPackage = cargoPackage(updated);
+    const name = manifestPackage.match(cargoName)?.[2];
+    if (!name || manifestPackage.match(cargoVersion)?.[2] !== nextVersion) continue;
+    for (let dir = path.dirname(file.path); ; dir = path.dirname(dir)) {
+      const lockPath = path.join(dir, 'Cargo.lock');
+      if (!cargoLocks.has(lockPath)) {
+        try {
+          const lock = await getFile(fullName, lockPath, headSha, request);
+          cargoLocks.set(lockPath, { source: lock, updated: lock });
+        } catch (error) {
+          if (error.status !== 404) throw error;
+          cargoLocks.set(lockPath, null);
+        }
+      }
+      const lock = cargoLocks.get(lockPath);
+      if (lock) {
+        const result = updateCargoLock(lock.updated, name, nextVersion, lockPath);
+        if (result !== null) {
+          lock.updated = result;
+          break;
+        }
+      }
+      if (dir === '.') break;
+    }
+  }
+  for (const [lockPath, lock] of cargoLocks) {
+    if (lock && lock.updated !== lock.source) changes.push({ path: lockPath, content: lock.updated });
   }
 
   const changelogPath = rule.changelogPath || 'CHANGELOG.md';
