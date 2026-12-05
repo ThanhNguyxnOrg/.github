@@ -327,3 +327,20 @@ test('stale controller uses the numeric organization App ID through app-id, not 
   assert.match(workflow, /app-id:\s*\$\{\{\s*vars\.BOT_APP_ID\s*\}\}/);
   assert.doesNotMatch(workflow, /client-id:\s*\$\{\{\s*vars\.BOT_APP_ID\s*\}\}/);
 });
+
+test('release wakes come from the managed relay and use the same queue as scheduled reconciliation', () => {
+  const worker = read('.github/templates/agent-pr-worker.yml');
+  assert.match(worker, /pull_request:\n    types: \[closed\]/);
+  assert.match(worker, /uses: ThanhNguyxnOrg\/\.github\/\.github\/workflows\/release-event-relay\.yml@agent-v1/);
+  const relay = read('.github/workflows/release-event-relay.yml');
+  assert.match(relay, /repositories: \.github\n\s+permission-actions: write/);
+  assert.match(relay, /release-controller\.yml\/dispatches/);
+  assert.match(relay, /--field "inputs\[repository\]=/);
+  const controller = read('.github/workflows/release-controller.yml');
+  assert.match(controller, /schedule:[\s\S]*workflow_dispatch:\n    inputs:\n      repository:/);
+  assert.match(controller, /concurrency:\n  group: thanhnguyxnagent-release-controller\n  cancel-in-progress: false\n  queue: max/);
+  const onboarding = read('.github/workflows/agent-controller.yml');
+  assert.match(onboarding, /'\.github\/templates\/agent-pr-worker\.yml'/);
+  assert.match(onboarding, /release-event-relay\.yml\?ref=agent-v1/);
+  assert.match(onboarding, /needs\.discover\.outputs\.release_relay_ready == 'true'/);
+});

@@ -16,6 +16,14 @@ const VERSION_NAME = 'ThanhNguyxnAgent[bot]';
 export const RELEASE_BRANCH = 'thanhnguyxnagent/release';
 const config = JSON.parse(fs.readFileSync(new URL('../../release-policy.json', import.meta.url), 'utf8'));
 
+export function selectReleaseEntries(repository = '') {
+  const entries = Object.entries(config.repositories || {});
+  if (repository === '') return entries;
+  const entry = entries.find(([name]) => name.toLowerCase() === repository.toLowerCase());
+  if (!entry) throw new Error('Unknown release repository: ' + repository);
+  return [entry];
+}
+
 class GitHubError extends Error {
   constructor(status, message, path) {
     super(message);
@@ -602,8 +610,9 @@ export async function publishReadyDrafts(repoName, rule) {
     const headSha = await getTagCommitSha(fullName, tag);
     const version = tag.replace(/^v/, '');
     const canonicalDraft = await ensureDraftRelease(fullName, repoName, tag, version, headSha, rule);
+    if (!canonicalDraft.draft) continue;
     if (!rule.releaseWorkflowName) {
-      await api('/repos/' + fullName + '/releases/' + release.id, {
+      await api('/repos/' + fullName + '/releases/' + canonicalDraft.id, {
         method: 'PATCH',
         body: { draft: false }
       });
@@ -640,7 +649,7 @@ export async function publishReadyDrafts(repoName, rule) {
       continue;
     }
 
-    await api('/repos/' + fullName + '/releases/' + release.id, {
+    await api('/repos/' + fullName + '/releases/' + canonicalDraft.id, {
       method: 'PATCH',
       body: { draft: false }
     });
@@ -953,14 +962,14 @@ async function reconcileRepository(repoName, rule) {
   await prepareReleaseCommit(fullName, branch, headSha, nextVersion, notes, rule, latestTag || rule.baselineSha);
 }
 
-async function run() {
-  const entries = Object.entries(config.repositories || {});
+export async function runReleaseController(repository = '', reconcile = reconcileRepository, publish = publishReadyDrafts) {
+  const entries = selectReleaseEntries(repository);
   const failures = [];
   console.log('[release] evaluating ' + entries.length + ' configured repositories');
   for (const [repoName, rule] of entries) {
     try {
-      await reconcileRepository(repoName, rule);
-      await publishReadyDrafts(repoName, rule);
+      await reconcile(repoName, rule);
+      await publish(repoName, rule);
     } catch (error) {
       failures.push(repoName + ': ' + error.message);
       console.error('[release-error]', repoName, 'status=' + (error.status || 'unknown'), 'path=' + (error.path || 'unknown'), error.message);
@@ -972,7 +981,7 @@ async function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  run().catch(error => {
+  runReleaseController(process.env.TARGET_REPOSITORY).catch(error => {
     console.error('[release-fatal]', error);
     process.exitCode = 1;
   });

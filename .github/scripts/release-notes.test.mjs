@@ -158,6 +158,7 @@ const orphan = { ...draft, tag_name: 'untagged-abcdef1234', target_commitish: ta
 
 function controllerApi(t, config = {}) {
   const calls = [];
+  let missing = config.missing;
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     assert.ok(String(url).startsWith('https://api.github.com/repos/' + repo));
     const route = String(url).slice(('https://api.github.com/repos/' + repo).length);
@@ -168,17 +169,27 @@ function controllerApi(t, config = {}) {
     if (route === '/releases?per_page=100&page=1') return json([release('v2.0.0'), ...(config.published ? [{ ...draft, draft: false }] : [])]);
     if (route === '/tags?per_page=100&page=1') return json(tags);
     if (route === comparisonPath) return json(config.incomplete ? { status: 'ahead', total_commits: 7, commits } : { status: 'ahead', total_commits: commits.length, commits });
-    if (route === '/releases?per_page=100') return json([release('v2.0.0'), ...(config.missing ? [] : [config.orphan ? orphan : draft])]);
-    if (route === '/releases/tags/' + targetTag) return config.missing || config.orphan ? json({ message: 'Not Found' }, 404) : json({ ...draft, draft: !config.published });
-    if (route === '/git/ref/tags/' + targetTag) return json({ object: { type: 'commit', sha: targetSha } });
+    if (route === '/releases?per_page=100') return json([release('v2.0.0'), ...(missing ? [] : [config.currentDraft || (config.orphan ? orphan : draft)])]);
+    if (route === '/releases/tags/' + targetTag) return missing || config.orphan ? json({ message: 'Not Found' }, 404) : json(config.currentDraft || { ...draft, draft: !config.published });
+    if (route === '/git/ref/tags/' + targetTag) return config.missingTag ? json({ message: 'Not Found' }, 404) : json({ object: { type: 'commit', sha: targetSha } });
     if (route === '/contents/CHANGELOG.md?ref=' + targetSha) return json({ encoding: 'base64', content: Buffer.from(config.preparing ? '# Changelog\n\n## [2.0.2]\n\nEarlier notes\n' : '## [2.0.3]\n\n' + versionNotes).toString('base64') });
     if (route.startsWith('/pulls?')) return json([]);
     if (route.startsWith('/git/ref/heads/')) return json({ message: 'Not Found' }, 404);
     if (route === '/git/commits/' + targetSha) return json({ tree: { sha: 'tree' }, committer: { date: '2026-11-23T00:00:00Z' } });
-    if (route === '/git/blobs' || route === '/git/trees' || route === '/git/commits' || route === '/git/refs') return json({ sha: 'new-object' });
+    if (route === '/git/blobs' || route === '/git/trees' || route === '/git/commits' || route === '/git/refs') {
+      if (route === '/git/refs') config.missingTag = false;
+      return json({ sha: 'new-object' });
+    }
     if (route === '/pulls' && method === 'POST') return json({ html_url: 'pr-url' });
-    if (route === '/releases/3' && method === 'PATCH') return json({ ...draft, ...body });
-    if (route === '/releases' && method === 'POST') return json({ ...draft, ...body });
+    if (route === '/releases/3' && method === 'PATCH') {
+      config.currentDraft = { ...(config.currentDraft || draft), ...body };
+      return json(config.currentDraft);
+    }
+    if (route === '/releases' && method === 'POST') {
+      missing = false;
+      config.currentDraft = { ...draft, ...body };
+      return json(config.currentDraft);
+    }
     if (route.startsWith('/actions/runs?')) return json({ workflow_runs: [{ name: 'Desktop', status: 'completed', conclusion: config.failedBuild ? 'failure' : 'success' }] });
     assert.fail('Unexpected fetch: ' + method + ' ' + route);
   });
@@ -230,6 +241,22 @@ test('publish-ready refreshes aggregate notes without bypassing the exact-tag bu
     assert.ok(calls.some(call => call.route === '/actions/runs?head_sha=' + targetSha + '&per_page=100'));
     t.mock.restoreAll();
   }
+});
+
+test('replaying the merge and completed-build wake does not create or publish twice', async t => {
+  const config = { missing: true, missingTag: true, failedBuild: true };
+  const calls = controllerApi(t, config);
+  for (let replay = 0; replay < 2; replay += 1) {
+    await ensureDraftRelease(repo, 'LayoutLingua', targetTag, '2.0.3', targetSha, rule);
+  }
+  await publishReadyDrafts('LayoutLingua', rule);
+  assert.equal(config.currentDraft.draft, true);
+  config.failedBuild = false;
+  for (let replay = 0; replay < 2; replay += 1) await publishReadyDrafts('LayoutLingua', rule);
+  assert.equal(config.currentDraft.draft, false);
+  assert.equal(calls.filter(call => call.route === '/git/refs' && call.method === 'POST').length, 1);
+  assert.equal(calls.filter(call => call.route === '/releases' && call.method === 'POST').length, 1);
+  assert.equal(calls.filter(call => call.method === 'PATCH' && call.body.draft === false).length, 1);
 });
 
 test('incomplete aggregate notes block PR, draft and orphan writes', async t => {
