@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -84,6 +85,16 @@ class SyncOrgTests(unittest.TestCase):
         by_id = {icon["id"]: icon for icon in catalog}
         self.assertEqual(by_id["react"]["svg"], "icons/source/react.svg")
         self.assertEqual(by_id["go"]["svg"], "icons/animated/go.svg")
+
+    def test_api_get_optional_only_swallows_missing_resources(self) -> None:
+        def fail(code):
+            return urllib.error.HTTPError("u", code, "err", {}, None)
+
+        with patch.object(sync_org, "api_get", side_effect=fail(404)):
+            self.assertIsNone(sync_org.api_get_optional("u", "t"))
+        with patch.object(sync_org, "api_get", side_effect=fail(403)):
+            with self.assertRaises(urllib.error.HTTPError):
+                sync_org.api_get_optional("u", "t")
 
     def test_releases_are_newest_first_and_limited(self) -> None:
         releases = [

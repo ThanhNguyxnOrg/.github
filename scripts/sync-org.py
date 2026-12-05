@@ -104,13 +104,17 @@ def api_get(url, token):
 
 
 def api_get_optional(url, token):
-    """GET a JSON resource; None when it does not exist or cannot be read."""
+    """GET a JSON resource; None only when it does not exist.
+
+    Any other failure (rate limit, outage) aborts the run, so partial data never
+    overwrites the last good sync.
+    """
     try:
         return api_get(url, token)[0]
-    except (urllib.error.URLError, ValueError) as err:
-        if not (isinstance(err, urllib.error.HTTPError) and err.code == 404):
-            print(f"::warning::could not read {url}: {err}", file=sys.stderr)
-        return None
+    except urllib.error.HTTPError as err:
+        if err.code == 404:
+            return None
+        raise
 
 
 def fetch_repos(org, token):
