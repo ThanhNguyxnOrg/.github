@@ -9,6 +9,7 @@ export const MANAGED_MARKER = '# Managed by ThanhNguyxnAgent Auto-Onboarding. Do
 const DEPENDABOT_PATH = '.github/dependabot.yml';
 const CODEOWNERS_PATH = '.github/CODEOWNERS';
 const LEGACY_CODEOWNERS_PATHS = ['CODEOWNERS', 'docs/CODEOWNERS'];
+const SYNC_SUBJECT = 'chore: sync ThanhNguyxnAgent managed files [skip ci]';
 
 function regularManifestPaths(tree) {
   return new Set(tree.filter(entry => entry.type === 'blob' && /^100[67]/.test(entry.mode))
@@ -231,42 +232,57 @@ function encodedPath(path) {
   return path.split('/').map(segment => encodeURIComponent(segment)).join('/');
 }
 
-async function readRepositoryFile(request, contentsPath, branch) {
+async function readRepositoryFile(request, contentsPath, revision) {
   try {
-    return await request(contentsPath + '?ref=' + encodeURIComponent(branch));
+    const file = await request(contentsPath + '?ref=' + encodeURIComponent(revision));
+    if (Array.isArray(file) || file?.type === 'dir') throw new Error('Managed file path is a directory');
+    return file;
   } catch (error) {
     if (error.status !== 404) throw error;
     return null;
   }
 }
 
-async function syncCodeowners(request, repo, content, summary, log) {
-  const branch = repo.default_branch;
+async function planCodeowners(request, repo, head, content, changes, summary) {
   const prefix = '/repos/' + repo.full_name + '/contents/';
-  const current = await readRepositoryFile(request, prefix + CODEOWNERS_PATH, branch);
+  const current = await readRepositoryFile(request, prefix + CODEOWNERS_PATH, head);
   if (!current || decodeExistingContent(current) !== content) {
-    const body = {
-      message: 'chore: sync centrally managed CODEOWNERS',
-      content: Buffer.from(content, 'utf8').toString('base64'),
-      branch
-    };
-    if (current) body.sha = current.sha;
-    await request(prefix + CODEOWNERS_PATH, { method: 'PUT', body });
-    summary[current ? 'updated' : 'created'] += 1;
-    log.log('[onboard-' + (current ? 'update' : 'create') + '] ' + repo.full_name + ':' + CODEOWNERS_PATH);
+    changes.push({ path: CODEOWNERS_PATH, action: current ? 'update' : 'create', content });
   } else {
     summary.unchanged += 1;
   }
 
   for (const path of LEGACY_CODEOWNERS_PATHS) {
-    const existing = await readRepositoryFile(request, prefix + path, branch);
+    const existing = await readRepositoryFile(request, prefix + path, head);
     if (!existing) continue;
-    await request(prefix + path, {
-      method: 'DELETE',
-      body: { message: 'chore: remove superseded CODEOWNERS', branch, sha: existing.sha }
-    });
-    log.log('[onboard-remove] ' + repo.full_name + ':' + path);
+    changes.push({ path, action: 'remove' });
   }
+}
+
+async function commitManagedChanges(request, prefix, branch, head, baseTree, changes) {
+  const tree = [];
+  for (const { path, action, content } of changes) {
+    const blob = action === 'remove' ? null : await request(prefix + '/git/blobs', {
+      method: 'POST',
+      body: { content: Buffer.from(content, 'utf8').toString('base64'), encoding: 'base64' }
+    });
+    tree.push({ path, mode: '100644', type: 'blob', sha: blob?.sha ?? null });
+  }
+  const nextTree = await request(prefix + '/git/trees', {
+    method: 'POST',
+    body: { base_tree: baseTree, tree }
+  });
+  const commit = await request(prefix + '/git/commits', {
+    method: 'POST',
+    body: { message: SYNC_SUBJECT, tree: nextTree.sha, parents: [head] }
+  });
+  const ref = 'heads/' + encodedPath(branch);
+  const current = await request(prefix + '/git/ref/' + ref);
+  if (current.object.sha !== head) throw new Error('Default branch moved during managed file sync; changes not applied');
+  await request(prefix + '/git/refs/' + ref, {
+    method: 'PATCH',
+    body: { sha: commit.sha, force: false }
+  });
 }
 
 export function normalizeTargetRepository(value, organization = ORG) {
@@ -370,13 +386,27 @@ export async function onboardRepositories({
   log.log('[onboard] checking ' + eligible.length + ' active repositories for managed files');
 
   for (const repo of eligible) {
+    const fullName = repo.full_name;
+    const prefix = '/repos/' + fullName;
     const files = manageDependabot ? [...workflows, { path: DEPENDABOT_PATH }] : workflows;
-    for (const file of files) {
-      const fullName = repo.full_name;
-      const filePath = encodedPath(file.path);
-      const contentsPath = '/repos/' + fullName + '/contents/' + filePath;
+    const changes = [];
+    let head, baseTree;
+    if (files.length || codeowners !== undefined) {
       try {
-        const existing = await readRepositoryFile(request, contentsPath, repo.default_branch);
+        const ref = await request(prefix + '/git/ref/heads/' + encodedPath(repo.default_branch));
+        const commit = await request(prefix + '/git/commits/' + encodeURIComponent(ref.object.sha));
+        baseTree = commit.tree.sha;
+        head = ref.object.sha;
+      } catch (error) {
+        summary.failed += 1;
+        log.warn('[onboard-error] ' + fullName + ':could not read default branch snapshot: ' + error.message);
+      }
+    }
+    for (const file of head ? files : []) {
+      const filePath = encodedPath(file.path);
+      const contentsPath = prefix + '/contents/' + filePath;
+      try {
+        const existing = await readRepositoryFile(request, contentsPath, head);
 
         let content = file.content;
         let warned = false;
@@ -386,7 +416,7 @@ export async function onboardRepositories({
             continue;
           }
 
-          const result = await request('/repos/' + fullName + '/git/trees/' + encodeURIComponent(repo.default_branch) + '?recursive=1');
+          const result = await request(prefix + '/git/trees/' + encodeURIComponent(baseTree) + '?recursive=1');
           if (result.truncated || !Array.isArray(result.tree)) throw new Error('GitHub did not return a complete repository tree');
           if (!existing && result.tree.some(entry => entry.path === '.github/dependabot.yaml')) {
             log.log('[onboard-preserved] ' + fullName + ':.github/dependabot.yaml is repository-owned');
@@ -401,7 +431,7 @@ export async function onboardRepositories({
           try {
             for (const { path, sha } of result.tree) {
               if (!(path === 'Cargo.toml' || path.endsWith('/Cargo.toml')) || !paths.has(path)) continue;
-              const manifest = await request('/repos/' + fullName + '/git/blobs/' + encodeURIComponent(sha));
+              const manifest = await request(prefix + '/git/blobs/' + encodeURIComponent(sha));
               cargoManifests[path] = decodeExistingContent(manifest);
             }
           } catch {
@@ -428,34 +458,37 @@ export async function onboardRepositories({
           continue;
         }
 
-        const body = {
-          message: file.path === DEPENDABOT_PATH
-            ? 'chore: sync managed Dependabot configuration'
-            : 'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]',
-          content: Buffer.from(content, 'utf8').toString('base64'),
-          branch: repo.default_branch
-        };
-        if (action === 'update') body.sha = existing.sha;
-        await request(contentsPath, { method: 'PUT', body });
-        if (warned) {
-          summary.warned += 1;
-          log.warn('[onboard-warning] ' + fullName + ':' + file.path + ' created without Cargo entries');
-        } else {
-          summary[action === 'create' ? 'created' : 'updated'] += 1;
-          log.log('[onboard-' + action + '] ' + fullName + ':' + file.path);
-        }
+        changes.push({ path: file.path, action, content, warned });
       } catch (error) {
         summary.failed += 1;
         log.warn('[onboard-error] ' + fullName + ':' + file.path + ' ' + error.message);
       }
     }
 
-    if (codeowners !== undefined) {
+    if (head && codeowners !== undefined) {
       try {
-        await syncCodeowners(request, repo, codeowners, summary, log);
+        await planCodeowners(request, repo, head, codeowners, changes, summary);
       } catch (error) {
         summary.failed += 1;
         log.warn('[onboard-error] ' + repo.full_name + ':CODEOWNERS ' + error.message);
+      }
+    }
+
+    if (changes.length) {
+      try {
+        await commitManagedChanges(request, prefix, repo.default_branch, head, baseTree, changes);
+        for (const { path, action, warned } of changes) {
+          if (warned) {
+            summary.warned += 1;
+            log.warn('[onboard-warning] ' + fullName + ':' + path + ' created without Cargo entries');
+          } else {
+            if (action !== 'remove') summary[action === 'create' ? 'created' : 'updated'] += 1;
+            log.log('[onboard-' + action + '] ' + fullName + ':' + path);
+          }
+        }
+      } catch (error) {
+        summary.failed += changes.length;
+        log.warn('[onboard-error] ' + fullName + ':managed file commit failed: ' + error.message);
       }
     }
 

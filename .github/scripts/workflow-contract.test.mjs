@@ -233,7 +233,7 @@ test('npm provenance is enabled only when the checkout matches the workflow comm
   }
 });
 
-test('workflow, template, and composite-action references use immutable SHAs, managed version tags, or same-repository self references', () => {
+test('central workflow and action refs use SHAs while member templates use tags', () => {
   const workflowFiles = fs.readdirSync('.github/workflows')
     .filter((file) => file.endsWith('.yml'))
     .map((file) => '.github/workflows/' + file);
@@ -248,10 +248,13 @@ test('workflow, template, and composite-action references use immutable SHAs, ma
     const source = read(file);
     return [...source.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)].map((match) => ({ file, ref: match[1] }));
   });
-  // The org's own workflows and actions may follow managed moving tags
-  // (agent-v1 / release-v1 / ci-v1), which the promotion workflows advance
-  // on main. Everything else must stay pinned to a full commit SHA.
-  const unpinned = refs.filter(({ ref }) => !ref.startsWith('./.github/actions/') && !/@[0-9a-f]{40}$/.test(ref) && !managedTag.test(ref));
+  const unpinned = refs.filter(({ file, ref }) => {
+    if (managedTag.test(ref)) return false;
+    if (templateFiles.includes(file)) {
+      return ref.startsWith('ThanhNguyxnOrg/.github/') || !/@v\d+$/.test(ref);
+    }
+    return !ref.startsWith('./.github/actions/') && !/@[0-9a-f]{40}$/.test(ref);
+  });
   assert.ok(refs.some(({ ref }) => ref.startsWith('./.github/actions/')), 'same-repository composite actions should use a local ./ path');
   assert.deepEqual(unpinned, [], 'un-pinned workflow/action references: ' + JSON.stringify(unpinned));
 });
@@ -301,23 +304,27 @@ test('reusable Agent worker checks out the exact immutable policy revision resol
 test('the central .github repository uses a self-hosted PR signal and relay without being excluded from triage', () => {
   const policy = JSON.parse(read('agent-policy.json'));
   assert.equal(policy.ignoredRepositories.includes('.github'), false);
-  assert.equal(
-    read('.github/workflows/agent-pr-signal.yml'),
-    read('.github/templates/agent-pr-signal.yml'),
-    'the central metadata-only Signal must stay aligned with the managed template'
-  );
-  assert.equal(
-    read('.github/workflows/agent-pr-worker-relay.yml'),
-    read('.github/templates/agent-pr-worker.yml'),
-    'the central relay must stay aligned with the managed Worker template'
-  );
   const signal = read('.github/workflows/agent-pr-signal.yml');
+  const worker = read('.github/workflows/agent-pr-worker-relay.yml');
+  const uploadPin = /uses: actions\/upload-artifact@[a-f0-9]{40}(?: +#[^\n]*)?$/m;
+  const downloadPin = /uses: actions\/download-artifact@[a-f0-9]{40}(?: +#[^\n]*)?$/m;
+  assert.match(signal, uploadPin);
+  assert.match(worker, downloadPin);
+  assert.equal(
+    signal.replace(uploadPin, 'uses: actions/upload-artifact@v7'),
+    read('.github/templates/agent-pr-signal.yml'),
+    'the central metadata-only Signal must differ from the template only in its artifact action ref'
+  );
+  assert.equal(
+    worker.replace(downloadPin, 'uses: actions/download-artifact@v8'),
+    read('.github/templates/agent-pr-worker.yml'),
+    'the central relay must differ from the Worker template only in its artifact action ref'
+  );
   assert.match(signal, /^on:\n  workflow_run:/m);
   assert.doesNotMatch(signal, /^  pull_request(?:_target)?:/m);
   assert.match(signal, /types: \[completed\]/);
   assert.match(signal, /permissions:\s*\{\}/);
   assert.doesNotMatch(signal, /BOT_PRIVATE_KEY|BOT_APP_ID|actions\/checkout/);
-  const worker = read('.github/workflows/agent-pr-worker-relay.yml');
   assert.match(worker, /workflow_run:/);
   assert.match(worker, /ThanhNguyxnAgent PR Event Worker/);
 });

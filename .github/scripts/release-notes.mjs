@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 
 const config = JSON.parse(fs.readFileSync(new URL('../../release-policy.json', import.meta.url), 'utf8'));
+const generatedSyncSubjects = new Set([
+  'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]',
+  'chore: sync centrally managed CODEOWNERS',
+  'chore: sync ThanhNguyxnAgent managed files [skip ci]'
+]);
 
 export function parseSemver(value) {
   const match = String(value || '').replace(/^v/, '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
@@ -58,6 +63,7 @@ export function makeReleaseNotes(commits, fullName) {
     const message = commit.message || commit.commit?.message || '';
     const parsed = classifyConventionalCommit(message);
     const subject = String(message).split('\n')[0].trim();
+    if (generatedSyncSubjects.has(subject)) continue;
     if (!parsed && (!subject || releaseIntent(message, 'tag') || releaseIntent(message, 'commit') || /^Merge (?:branch|pull request|remote-tracking branch)\b/i.test(subject))) continue;
     const sha = commit.sha || commit.id || '';
     const url = 'https://github.com/' + fullName + '/commit/' + sha;
