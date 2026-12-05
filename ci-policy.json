@@ -80,7 +80,16 @@
         "rust (ubuntu-latest)",
         "rust (macos-latest)",
         "rust (windows-latest)"
-      ]
+      ],
+      "autoMerge": {
+        "label": "pricing-sync",
+        "branchPrefix": "thanhnguyxnagent/pricing-sync",
+        "sameRepository": true,
+        "paths": [
+          "src-tauri/resources/pricing.json"
+        ],
+        "author": "thanhnguyxnagent[bot]"
+      }
     },
     "awesome-cert-sherpa": {
       "defaultBranch": "main",
