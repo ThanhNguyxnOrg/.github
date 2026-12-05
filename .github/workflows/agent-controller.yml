@@ -14,6 +14,7 @@ on:
       - '.github/scripts/policy-sync.mjs'
       - '.github/scripts/policy-sync.test.mjs'
       - '.github/templates/agent-pr-signal.yml'
+      - '.github/templates/agent-pr-trigger.yml'
       # NOTE (anti-spam, Cách 2, 2026-11-18): '.github/templates/agent-pr-worker.yml'
       # is deliberately NOT listed here. Pin commits touch exactly that file,
       # so listing it made every pin advance fan out to all repositories
