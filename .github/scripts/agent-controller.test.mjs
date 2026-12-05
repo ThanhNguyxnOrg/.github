@@ -547,6 +547,29 @@ test('domain verification defers before handoff, preserves review holds, and rec
   assert.equal(domainVerificationState(scopedPr, profile, ['README.md']), 'ready');
 });
 
+test('Cogmint permits only labeled, same-repo Agent pricing refresh PRs through its CI gate', () => {
+  const profile = getRepositoryProfile('cogmint');
+  const repo = { full_name: 'ThanhNguyxnOrg/cogmint' };
+  const pr = {
+    title: 'chore: sync bundled model pricing',
+    user: { login: 'thanhnguyxnagent[bot]' },
+    labels: [{ name: 'pricing-sync' }],
+    head: { ref: 'thanhnguyxnagent/pricing-sync', repo },
+    base: { ref: 'main', repo }
+  };
+  const files = ['src-tauri/resources/pricing.json'];
+  assert.ok(isPolicyAutoMergeCandidate(pr, files, profile));
+  assert.ok(!assessPullRequestRisk(pr, files).requiresHumanReview);
+  assert.ok(!isPolicyAutoMergeCandidate({ ...pr, labels: [{ name: 'automerge' }] }, files, profile));
+  assert.ok(!isPolicyAutoMergeCandidate({ ...pr, user: { login: 'contributor' } }, files, profile));
+  assert.ok(!isPolicyAutoMergeCandidate({ ...pr, head: { ...pr.head, ref: 'other-automation' } }, files, profile));
+  assert.ok(!isPolicyAutoMergeCandidate({ ...pr, head: { ...pr.head, repo: { full_name: 'fork/cogmint' } } }, files, profile));
+  assert.ok(!isPolicyAutoMergeCandidate(pr, [...files, 'src-tauri/src/usage/pricing.rs'], profile));
+  assert.deepEqual(profile.requiredChecks, [
+    'verify / Typecheck', 'rust (ubuntu-latest)', 'rust (macos-latest)', 'rust (windows-latest)'
+  ]);
+});
+
 test('Conventional Commit breaking marker applies to every type and optional scope', () => {
   for (const title of [
     'chore!: rename required skill inputs',
