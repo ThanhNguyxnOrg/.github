@@ -177,6 +177,10 @@ export function loadWorkflowTemplates() {
     {
       path: '.github/workflows/agent-pr-worker.yml',
       content: fs.readFileSync(new URL('../templates/agent-pr-worker.yml', import.meta.url), 'utf8')
+    },
+    {
+      path: '.github/workflows/agent-pr-trigger.yml',
+      content: fs.readFileSync(new URL('../templates/agent-pr-trigger.yml', import.meta.url), 'utf8')
     }
   ];
 }

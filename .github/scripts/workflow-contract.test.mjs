@@ -115,6 +115,17 @@ test('CI snapshot pruning handles empty listings and failed deletions without to
   }
 });
 
+test('the managed PR Trigger runs without a branch filter, repository access, or an event artifact', () => {
+  const trigger = read('.github/templates/agent-pr-trigger.yml');
+  const controller = read('.github/workflows/agent-controller.yml');
+  assert.equal(read('.github/workflows/agent-pr-trigger.yml'), trigger);
+  assert.match(trigger, /^name: ThanhNguyxnAgent PR Trigger$/m);
+  assert.match(trigger, /^on:\n  pull_request:\n    types: \[opened, reopened, synchronize, ready_for_review, edited\]\n\npermissions: \{\}$/m);
+  assert.doesNotMatch(trigger, /branches|paths|pull_request_target|secrets|uses:|\$\{\{/);
+  assert.deepEqual([...trigger.matchAll(/\brun: (.+)$/gm)].map(match => match[1]), ["'true'"]);
+  assert.ok(controller.includes("- '.github/templates/agent-pr-trigger.yml'"));
+});
+
 test('Agent signal catches slash-bearing workflow names and excludes its own relay workflows', () => {
   const signal = read('.github/templates/agent-pr-signal.yml');
   assert.match(signal, /workflows:\s*\["\*\*"\]/);
