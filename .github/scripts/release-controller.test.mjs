@@ -269,19 +269,24 @@ test('release preparation updates only named local Cargo packages in tracked loc
   assert.deepEqual(await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request), []);
 });
 
-test('release preparation updates inherited Cargo versions in workspace and standalone lockfiles', async () => {
+test('release preparation updates inherited Cargo versions in workspace and standalone lockfiles', async (t) => {
   const member = '[package]\nname = "member"\nversion.workspace = true\n';
   const standalone = '[package]\nname = "desktop"\nversion = "0.2.0"\n';
   const unchanged = '[package]\nname = "unchanged"\nversion = "0.2.0"\n';
   const locked = (name, version) => '[[package]]\nname = "' + name + '"\nversion = "' + version + '"\n\n';
   const external = locked('member', '0.2.0').trimEnd() + '\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n\n';
+  const desktopLock = (desktopVersion, memberVersion) => locked('desktop', desktopVersion).trimEnd() +
+    '\ndependencies = [\n "member ' + memberVersion + '",\n "member 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",\n]\n\n';
   const sources = {
-    'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop"]\n[workspace.package]\nversion = "0.2.0"\n',
+    'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop", "apps/other", "vendor/member"]\n[workspace.package]\nversion = "0.2.0"\n',
     'crates/member/Cargo.toml': member,
     'crates/unchanged/Cargo.toml': unchanged,
     'Cargo.lock': locked('member', '0.2.0') + locked('unchanged', '0.2.0'),
-    'apps/desktop/Cargo.toml': standalone,
-    'apps/desktop/Cargo.lock': locked('desktop', '0.2.0') + locked('member', '0.2.0') + external,
+    'apps/desktop/Cargo.toml': standalone + '[dependencies]\nmember = { path = "../../crates/member" }\n',
+    'apps/desktop/Cargo.lock': desktopLock('0.2.0', '0.2.0') + locked('member', '0.2.0') + external,
+    'apps/other/Cargo.toml': standalone.replace('"desktop"', '"other-app"') + '[dependencies]\nmember = { path = "../../vendor/member" }\n',
+    'apps/other/Cargo.lock': locked('other-app', '0.2.0') + locked('member', '0.2.0'),
+    'vendor/member/Cargo.toml': unchanged.replace('"unchanged"', '"member"'),
     'CHANGELOG.md': '# Changelog\n',
   };
   const request = async route => {
@@ -293,13 +298,20 @@ test('release preparation updates inherited Cargo versions in workspace and stan
     if (!(file in sources)) throw Object.assign(new Error('Not found: ' + route), { status: 404 });
     return { encoding: 'base64', content: Buffer.from(sources[file]).toString('base64') };
   };
-  const versionFiles = ['Cargo.toml', 'apps/desktop/Cargo.toml'].map(path => ({
+  const versionFiles = ['Cargo.toml', 'apps/desktop/Cargo.toml', 'apps/other/Cargo.toml'].map(path => ({
     path, kind: 'regex', pattern: '^(version\\s*=\\s*")[^"]+(")', replacement: '$1{{version}}$2',
   }));
   const changes = await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request);
   const byPath = new Map(changes.map(change => [change.path, change.content]));
   assert.equal(byPath.get('Cargo.lock'), locked('member', '0.3.0') + locked('unchanged', '0.2.0'));
-  assert.equal(byPath.get('apps/desktop/Cargo.lock'), locked('desktop', '0.3.0') + locked('member', '0.3.0') + external);
+  await Promise.all([
+    t.test('keeps references to the local and registry copies distinct', () => {
+      assert.equal(byPath.get('apps/desktop/Cargo.lock'), desktopLock('0.3.0', '0.3.0') + locked('member', '0.3.0') + external);
+    }),
+    t.test('does not bump an unrelated path dependency with the same name and version', () => {
+      assert.equal(byPath.get('apps/other/Cargo.lock'), locked('other-app', '0.3.0') + locked('member', '0.2.0'));
+    }),
+  ]);
   for (const change of changes) sources[change.path] = change.content;
   assert.deepEqual(await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request), []);
 });

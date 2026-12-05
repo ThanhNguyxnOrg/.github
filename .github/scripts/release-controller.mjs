@@ -1,8 +1,9 @@
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { posix as path } from 'node:path';
-import { evaluateRequiredChecks, getRepositoryProfile } from './check-policy.mjs';
+import { evaluateRequiredChecks, getRepositoryProfile, matchesPathPattern } from './check-policy.mjs';
 import { releaseBodyFromChangelog } from './release-changelog.mjs';
 import { parseSemver, compareVersions, classifyConventionalCommit, makeReleaseNotes, releaseIntent, notesSincePublishedRelease } from './release-notes.mjs';
 export { classifyConventionalCommit, makeReleaseNotes, releaseIntent } from './release-notes.mjs';
@@ -201,40 +202,82 @@ function cargoSection(manifest, name) {
 
 const cargoVersion = /^[ \t]*version[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
 const cargoName = /^[ \t]*name[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
-const cargoWorkspacePath = /^[ \t]*workspace[ \t]*=[ \t]*(["'])([^"'\r\n]+)\1/m;
-const cargoInheritedVersion = /^[ \t]*version(?:[ \t]*\.[ \t]*workspace[ \t]*=[ \t]*true|[ \t]*=[ \t]*\{[ \t]*workspace[ \t]*=[ \t]*true[ \t]*\})[ \t]*(?:#[^\r\n]*)?\r?$/m;
-
-async function inheritedCargoPackages(fullName, headSha, workspaceRoots, manifests, request) {
+async function loadCargoManifests(fullName, headSha, manifests, request) {
   const repo = '/repos/' + fullName;
   const commit = await request(repo + '/git/commits/' + headSha);
   const result = await request(repo + '/git/trees/' + commit.tree.sha + '?recursive=1');
   if (result.truncated) throw new Error('Cannot discover Cargo workspace packages from a truncated tree');
   for (const entry of result.tree) {
-    if (entry.type === 'blob' && path.basename(entry.path) === 'Cargo.toml' && !manifests.has(entry.path)) {
+    if (entry.type === 'blob' && entry.mode !== '120000' && path.basename(entry.path) === 'Cargo.toml' && !manifests.has(entry.path)) {
       manifests.set(entry.path, await getFile(fullName, entry.path, headSha, request));
     }
   }
-  const names = new Set();
-  for (const [manifestPath, manifest] of manifests) {
-    const pkg = cargoSection(manifest, 'package');
-    const name = pkg.match(cargoName)?.[2];
-    if (!name || !cargoInheritedVersion.test(pkg)) continue;
-    const dir = path.dirname(manifestPath);
-    const explicitWorkspace = pkg.match(cargoWorkspacePath)?.[2];
-    if (explicitWorkspace) {
-      if (workspaceRoots.has(path.join(dir, explicitWorkspace))) names.add(name);
-      continue;
-    }
-    for (let parent = dir; ; parent = path.dirname(parent)) {
-      const candidate = manifests.get(path.join(parent, 'Cargo.toml')) || '';
-      if (cargoSection(candidate, 'workspace') || cargoSection(candidate, 'workspace.package')) {
-        if (workspaceRoots.has(parent)) names.add(name);
-        break;
-      }
-      if (parent === '.') break;
+  const parsed = JSON.parse(execFileSync('python3', ['-c', `
+import json
+import sys
+import tomllib
+
+print(json.dumps({path: tomllib.loads(source) for path, source in json.load(sys.stdin).items()}, default=str))
+`], { input: JSON.stringify(Object.fromEntries(manifests)), encoding: 'utf8' }));
+  return new Map(Object.entries(parsed).map(([file, manifest]) => [path.dirname(file), manifest]));
+}
+
+function cargoWorkspaceFor(dir, manifests) {
+  const explicit = manifests.get(dir)?.package?.workspace;
+  if (explicit) return path.join(dir, explicit);
+  for (let parent = dir; ; parent = path.dirname(parent)) {
+    if (manifests.get(parent)?.workspace) return parent;
+    if (parent === '.') return null;
+  }
+}
+
+function cargoPathPackages(root, manifests) {
+  const workspace = manifests.get(root)?.workspace;
+  const matches = (relative, patterns = []) => patterns.some(pattern =>
+    matchesPathPattern(relative, pattern.replace(/^\.\//, '').replace(/\/$/, '')));
+  const pending = [root];
+  if (workspace) {
+    for (const dir of manifests.keys()) {
+      const relative = path.relative(root, dir);
+      if (relative && !relative.startsWith('../') && cargoWorkspaceFor(dir, manifests) === root &&
+          matches(relative, workspace.members) && !matches(relative, workspace.exclude)) pending.push(dir);
     }
   }
-  return names;
+
+  const visited = new Set();
+  const packages = new Map();
+  while (pending.length) {
+    const dir = pending.pop();
+    const manifest = manifests.get(dir);
+    if (!manifest || visited.has(dir)) continue;
+    visited.add(dir);
+    const owner = cargoWorkspaceFor(dir, manifests);
+    const workspaceDependencies = manifests.get(owner)?.workspace?.dependencies || {};
+    if (manifest.package?.name) {
+      const { name } = manifest.package;
+      if (!packages.has(name)) packages.set(name, []);
+      packages.get(name).push({ owner, inherited: manifest.package.version?.workspace === true });
+    }
+    for (const table of [manifest, ...Object.values(manifest.target || {})]) {
+      for (const kind of ['dependencies', 'build-dependencies', 'dev-dependencies']) {
+        for (const [name, dep] of Object.entries(table[kind] || {})) {
+          if (dep?.workspace && workspaceDependencies[name]?.path) {
+            pending.push(path.join(owner, workspaceDependencies[name].path));
+          } else if (dep?.path) {
+            pending.push(path.join(dir, dep.path));
+          }
+        }
+      }
+    }
+    if (dir === root) {
+      for (const registry of Object.values(manifest.patch || {})) {
+        for (const dep of Object.values(registry)) {
+          if (dep?.path) pending.push(path.join(dir, dep.path));
+        }
+      }
+    }
+  }
+  return packages;
 }
 
 function updateCargoLock(lock, name, version, lockPath) {
@@ -243,10 +286,16 @@ function updateCargoLock(lock, name, version, lockPath) {
     entry.match(cargoName)?.[2] === name && !/^[ \t]*source[ \t]*=/m.test(entry));
   if (matches.length > 1) throw new Error('Ambiguous local Cargo package ' + name + ' in ' + lockPath);
   if (!matches.length) return null;
-  if (!cargoVersion.test(matches[0])) throw new Error('Missing Cargo lock version for ' + name + ' in ' + lockPath);
+  const current = matches[0].match(cargoVersion)?.[2];
+  if (!current) throw new Error('Missing Cargo lock version for ' + name + ' in ' + lockPath);
+  if (current === version) return lock;
   packages[packages.indexOf(matches[0])] = matches[0].replace(cargoVersion,
     (field, quote, current) => field.slice(0, -current.length - 1) + version + quote);
-  return packages.join('');
+  const local = JSON.stringify(name + ' ' + current);
+  const replacement = JSON.stringify(name + ' ' + version);
+  return packages.join('').replace(/(^[ \t]*dependencies[ \t]*=[ \t]*\[)([^\]]*)(\])/gm,
+    (field, start, dependencies, end) => start + dependencies.replace(/"[^"\r\n]*"/g,
+      dependency => dependency === local ? replacement : dependency) + end);
 }
 
 function conventionalCommitLink(fullName, commit) {
@@ -936,10 +985,19 @@ export async function prepareReleaseChanges(fullName, headSha, nextVersion, note
     }
   }
   if (workspaceRoots.size) {
-    const names = await inheritedCargoPackages(fullName, headSha, workspaceRoots, cargoManifests, request);
+    const manifests = await loadCargoManifests(fullName, headSha, cargoManifests, request);
     for (const [lockPath, lock] of cargoLocks) {
       if (!lock) continue;
-      for (const name of names) lock.updated = updateCargoLock(lock.updated, name, nextVersion, lockPath) ?? lock.updated;
+      const packages = cargoPathPackages(path.dirname(lockPath), manifests);
+      for (const [name, candidates] of packages) {
+        if (!candidates.some(pkg => pkg.inherited && workspaceRoots.has(pkg.owner))) continue;
+        const updated = updateCargoLock(lock.updated, name, nextVersion, lockPath);
+        if (updated === null) continue;
+        if (candidates.some(pkg => !pkg.inherited || !workspaceRoots.has(pkg.owner))) {
+          throw new Error('Cannot distinguish Cargo paths for ' + name + ' in ' + lockPath);
+        }
+        lock.updated = updated;
+      }
     }
   }
   for (const [lockPath, lock] of cargoLocks) {
