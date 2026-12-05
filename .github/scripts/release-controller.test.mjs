@@ -288,13 +288,29 @@ test('release commit creates a missing branch or force-updates the release branc
     const request = async (path, options) => {
       calls.push({ path, options });
       if (path.endsWith('/commits/head')) return { tree: { sha: 'tree' } };
+      if (path.endsWith('/git/trees/tree')) return { tree: [
+        { path: 'bin', mode: '040000', sha: 'bin-tree', type: 'tree' }
+      ] };
+      if (path.endsWith('/git/trees/bin-tree')) return { tree: [
+        { path: 'tool', mode: '100755', sha: 'old-blob', type: 'blob' }
+      ] };
       if (path.endsWith('/git/blobs')) return { sha: 'blob' };
       if (path.endsWith('/git/trees')) return { sha: 'new-tree' };
       if (path.endsWith('/git/commits')) return { sha: 'commit' };
       if (path.includes('/git/ref/heads/') && missing) throw Object.assign(new Error('missing'), { status: 404 });
       return {};
     };
-    await createCommit('org/repo', RELEASE_BRANCH, 'head', [{ path: 'CHANGELOG.md', content: 'Notes' }], 'release: v1.2.0', request, { force: true, create: true });
+    await createCommit('org/repo', RELEASE_BRANCH, 'head', [
+      { path: 'CHANGELOG.md', content: 'Notes' },
+      { path: 'bin/tool', content: '#!/bin/sh' }
+    ], 'release: v1.2.0', request, { force: true, create: true });
+    assert.deepEqual(calls.find(call => call.path.endsWith('/git/trees')).options.body, {
+      base_tree: 'tree',
+      tree: [
+        { path: 'CHANGELOG.md', mode: '100644', type: 'blob', sha: 'blob' },
+        { path: 'bin/tool', mode: '100755', type: 'blob', sha: 'blob' }
+      ]
+    });
     const patch = calls.find(call => call.options?.method === 'PATCH');
     assert.equal(Boolean(patch), !missing);
     if (!missing) {

@@ -662,13 +662,26 @@ export async function createCommit(fullName, branch, headSha, changes, message, 
   let treeSha = parent.tree.sha;
   // Re-declaring an unchanged release only needs a new commit.
   if (changes.length) {
+    const trees = new Map();
     const treeEntries = [];
     for (const change of changes) {
+      let sha = treeSha;
+      let existing;
+      for (const segment of change.path.split('/')) {
+        if (!trees.has(sha)) {
+          const result = await request('/repos/' + fullName + '/git/trees/' + sha);
+          if (result.truncated) throw new Error('Cannot determine release file mode from a truncated tree');
+          trees.set(sha, new Map(result.tree.map(entry => [entry.path, entry])));
+        }
+        existing = trees.get(sha).get(segment);
+        if (!existing) break;
+        sha = existing.sha;
+      }
       const blob = await request('/repos/' + fullName + '/git/blobs', {
         method: 'POST',
         body: { content: change.content, encoding: 'utf-8' }
       });
-      treeEntries.push({ path: change.path, mode: '100644', type: 'blob', sha: blob.sha });
+      treeEntries.push({ path: change.path, mode: existing?.mode ?? '100644', type: 'blob', sha: blob.sha });
     }
     const tree = await request('/repos/' + fullName + '/git/trees', {
       method: 'POST',

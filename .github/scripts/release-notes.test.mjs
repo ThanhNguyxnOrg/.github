@@ -28,6 +28,7 @@ const comparisonPath = '/compare/' + baseSha + '...' + targetSha + '?per_page=10
 
 test('release notes omit generated managed-file syncs without dropping other changes', () => {
   const syncs = [
+    { sha: '0'.repeat(40), commit: { message: 'chore: onboard ThanhNguyxnAgent PR event workflow' } },
     { sha: 'a'.repeat(40), commit: { message: 'chore: onboard ThanhNguyxnAgent PR event workflow [skip ci]' } },
     { sha: 'f'.repeat(40), commit: { message: 'chore: sync managed Dependabot configuration' } },
     { sha: 'b'.repeat(40), commit: { message: 'chore: sync centrally managed CODEOWNERS' } },
@@ -190,6 +191,7 @@ function controllerApi(t, config = {}) {
     if (route.startsWith('/pulls?')) return json([]);
     if (route.startsWith('/git/ref/heads/')) return json({ message: 'Not Found' }, 404);
     if (route === '/git/commits/' + targetSha) return json({ tree: { sha: 'tree' }, committer: { date: '2026-11-23T00:00:00Z' } });
+    if (route === '/git/trees/tree') return json({ tree: [{ path: 'CHANGELOG.md', mode: '100644', type: 'blob' }] });
     if (route === '/git/blobs' || route === '/git/trees' || route === '/git/commits' || route === '/git/refs') {
       if (route === '/git/refs') config.missingTag = false;
       return json({ sha: 'new-object' });
