@@ -592,6 +592,15 @@
         "MobiTether-windows-x86_64-setup.exe",
         "MobiTether-windows-x86_64.msi"
       ]
+    },
+    "cp-sync": {
+      "branch": "main",
+      "mode": "tag",
+      "baselineSha": "8829c8fdf9bb6ce9902f2036ee674ea657782592",
+      "initialVersion": "1.0.6",
+      "versionFiles": [],
+      "changelogPath": "CHANGELOG.md",
+      "requireSuccessfulChecks": true
     }
   },
   "excluded": {
@@ -607,7 +616,6 @@
     "ThanhNguyxnOrg.github.io": "Organization profile website; no product release pipeline.",
     "AFTERFRAME-THE-LAST-LOOP": "Game project is in active development and has no release packaging workflow or agreed ship targets yet. Keep automatic releases disabled until desktop/game distribution targets are defined.",
     "chess-on-glass": "Project has no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
-    "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract.",
-    "cp-sync": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
+    "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract."
   }
 }

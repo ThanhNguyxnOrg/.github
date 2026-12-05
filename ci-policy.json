@@ -340,7 +340,30 @@
     },
     "cp-sync": {
       "defaultBranch": "main",
-      "requiredChecks": []
+      "requiredChecks": [
+        {
+          "name": "test (3.11)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "test (3.13)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Composite action / public Codeforces dry-run",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "archive",
+          "workflow": "e2e.yml",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "Published v1 / public Aizu archive",
+          "workflow": "e2e.yml",
+          "appSlug": "github-actions"
+        }
+      ]
     }
   }
 }
