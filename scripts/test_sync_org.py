@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import importlib.util
 import tempfile
+import json
 import unittest
+import xml.etree.ElementTree as ET
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -48,6 +51,107 @@ class SyncOrgTests(unittest.TestCase):
             content = path.read_text(encoding="utf-8")
             self.assertEqual(content, "before\n<!-- START -->\nnew\n<!-- END -->\nafter\n")
 
+    CATALOG = [
+        {"id": "typescript", "name": "TypeScript", "category": "Programming languages", "aliases": ["ts"], "svg": "icons/animated/typescript.svg"},
+        {"id": "go", "name": "Go", "category": "Programming languages", "aliases": ["golang"], "svg": "icons/animated/go.svg"},
+        {"id": "css3", "name": "CSS", "category": "Programming languages", "aliases": ["css"], "svg": "icons/animated/css3.svg"},
+        {"id": "react", "name": "React", "category": "Frontend", "aliases": [], "svg": "icons/animated/react.svg"},
+        {"id": "fastapi", "name": "FastAPI", "category": "Backend", "aliases": ["pydantic"], "svg": "icons/animated/fastapi.svg"},
+        {"id": "threedotjs", "name": "Three.js", "category": "Frontend", "aliases": [], "svg": "icons/animated/threedotjs.svg"},
+    ]
+
+    def test_detect_stack_matches_languages_and_topics(self) -> None:
+        repos = [
+            {"name": "web", "topics": ["react", "threejs", "pydantic"]},
+            {"name": "relay", "topics": ["golang"]},
+        ]
+        languages = {"web": {"TypeScript": 900, "CSS": 10}, "relay": {"Go": 100}}
+        stack = sync_org.detect_stack(repos, languages, self.CATALOG)
+        self.assertEqual(stack["typescript"], ["web"])
+        self.assertEqual(stack["go"], ["relay"])
+        self.assertEqual(stack["react"], ["web"])
+        self.assertEqual(stack["threedotjs"], ["web"])
+        self.assertNotIn("css3", stack)
+        self.assertNotIn("fastapi", stack)
+
+    def test_invalid_animated_logo_falls_back_to_static_source(self) -> None:
+        catalog = [dict(icon, sourceSvg=icon["svg"].replace("animated", "source")) for icon in self.CATALOG]
+        good = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#61DAFB" d="M0 0h1"/></svg>'
+        fetch = lambda url: '<svg a="1" a="2"></svg>' if url.endswith("animated/react.svg") else good
+        svgs = sync_org.load_icon_svgs({"react": ["a"], "go": ["b"]}, catalog, fetch=fetch)
+        by_id = {icon["id"]: icon for icon in catalog}
+        self.assertEqual(by_id["react"]["svg"], "icons/source/react.svg")
+        self.assertEqual(by_id["go"]["svg"], "icons/animated/go.svg")
+        self.assertEqual(svgs["react"], good)
+
+    def test_icon_tone_flags_logos_unreadable_on_a_theme(self) -> None:
+        self.assertEqual(sync_org.icon_tone('<path fill="#000000"/><path style="fill:#111"/>'), "dark")
+        self.assertEqual(sync_org.icon_tone('<path fill="#FFFFFF"/>'), "light")
+        self.assertIsNone(sync_org.icon_tone('<path fill="#3178C6"/><path fill="#FFFFFF"/>'))
+        self.assertEqual(sync_org.icon_tone('<path fill="#008080"/>'), "dim")
+
+    def test_techstack_svg_inlines_logos_and_inverts_dark_ones(self) -> None:
+        svgs = {
+            "react": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#61DAFB" d="M0 0h1"/></svg>',
+            "go": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000000" d="M0 0h1"/></svg>',
+        }
+        stack = {"react": ["a"], "go": ["a", "b"]}
+        dark = sync_org.render_techstack_svg(stack, self.CATALOG, svgs, "dark", 2)
+        light = sync_org.render_techstack_svg(stack, self.CATALOG, svgs, "light", 2)
+        ET.fromstring(dark)
+        self.assertEqual(dark.count("filter:invert(1)"), 1)
+        self.assertEqual(light.count("filter:invert(1)"), 1)
+        self.assertIn(sync_org.THEMES["light"]["label"], light)
+        themed = sync_org.render_techstack_svg(stack, self.CATALOG, svgs, "dark", 2, tones={"react": "dark", "go": None})
+        self.assertEqual(themed.count("filter:invert(1)"), 1)
+        self.assertGreater(themed.index("filter:invert(1)"), themed.index("<title>React"))
+        self.assertIn("<title>Go \u00b7 2 repos</title>", dark)
+        self.assertLess(dark.index("LANGUAGES"), dark.index("FRONTEND"))
+
+    def test_techstack_json_lists_groups_with_absolute_logo_urls(self) -> None:
+        data = json.loads(sync_org.render_techstack_json({"react": ["a"], "go": ["a", "b"]}, self.CATALOG))
+        self.assertEqual([g["category"] for g in data["groups"]], ["Languages", "Frontend"])
+        self.assertEqual(data["groups"][0]["items"][0]["svg"], f"{sync_org.STUDIO}/icons/animated/go.svg")
+        self.assertEqual(data["groups"][0]["items"][0]["repos"], ["a", "b"])
+        self.assertIsNone(data["groups"][0]["items"][0]["filter"])
+        dimmed = json.loads(sync_org.render_techstack_json({"go": ["a"]}, self.CATALOG, tones={"go": "dim"}))
+        self.assertEqual(dimmed["groups"][0]["items"][0]["filter"], sync_org.TONE_FILTERS["dim"])
+
+    def test_render_techstack_uses_themed_picture(self) -> None:
+        rendered = sync_org.render_techstack({"react": ["a"]}, self.CATALOG)
+        self.assertIn('media="(prefers-color-scheme: dark)"', rendered)
+        self.assertIn("profile/assets/techstack-light.svg?sanitize=true", rendered)
+        self.assertIn('alt="Tech stack: React"', rendered)
+
+    def test_api_get_optional_only_swallows_missing_resources(self) -> None:
+        def fail(code):
+            return urllib.error.HTTPError("u", code, "err", {}, None)
+
+        with patch.object(sync_org, "api_get", side_effect=fail(404)):
+            self.assertIsNone(sync_org.api_get_optional("u", "t"))
+        with patch.object(sync_org, "api_get", side_effect=fail(403)):
+            with self.assertRaises(urllib.error.HTTPError):
+                sync_org.api_get_optional("u", "t")
+
+    def test_releases_are_newest_first_and_limited(self) -> None:
+        releases = [
+            {"repo": f"r{i}", "tag": f"v1.{i}.0", "url": "u", "published_at": f"2026-01-{i + 10:02d}T00:00:00Z"}
+            for i in range(8)
+        ]
+        rendered = sync_org.render_releases(releases)
+        self.assertEqual(rendered.count("| [r"), sync_org.RELEASE_LIMIT)
+        self.assertLess(rendered.index("[r7]"), rendered.index("[r6]"))
+        self.assertNotIn("[r0]", rendered)
+
+    def test_plan_updates_keeps_text_outside_markers(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "README.md"
+            path.write_text('a\n<!-- S -->\nold\n<!-- E -->\n<img src="badge/3-Repositories" alt="3 repositories" />\n', encoding="utf-8")
+            changes = sync_org.plan_updates({str(path): [("<!-- S -->", "<!-- E -->", "new")]}, 5)
+            self.assertEqual(
+                changes[str(path)],
+                'a\n<!-- S -->\nnew\n<!-- E -->\n<img src="badge/5-Repositories" alt="5 repositories" />\n',
+            )
 
 if __name__ == "__main__":
     unittest.main()

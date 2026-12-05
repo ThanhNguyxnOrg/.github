@@ -6,7 +6,7 @@
 
 <div align="center">
   <img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?label=Followers&style=flat-square" alt="Followers" />
-  <img src="https://img.shields.io/badge/26-Repositories-8A2BE2?style=flat-square" alt="16 repositories" />
+  <img src="https://img.shields.io/badge/26-Repositories-8A2BE2?style=flat-square" alt="26 repositories" />
   <img src="https://img.shields.io/badge/developer--tools-00C853?style=flat-square" alt="developer-tools" />
   <img src="https://img.shields.io/badge/ai--agents-1E90FF?style=flat-square" alt="ai-agents" />
   <img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&label=blendops" alt="blendops stars" />

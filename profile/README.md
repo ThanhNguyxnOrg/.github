@@ -1,61 +1,133 @@
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&height=200&section=header&text=ThanhNguyxnOrg&fontSize=42&animation=fadeIn&fontAlignY=38&desc=An%20independent%20technology%20practice&descSize=18&descAlignY=55" width="100%" alt="ThanhNguyxnOrg header" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:6366F1,50:8B5CF6,100:06B6D4&height=230&section=header&text=ThanhNguyxnOrg&fontSize=56&fontColor=FFFFFF&animation=fadeIn&fontAlignY=36&desc=Build%20%C2%B7%20Explore%20%C2%B7%20Evolve&descSize=20&descAlignY=56" width="100%" alt="ThanhNguyxnOrg header" />
 </div>
 
 <div align="center">
-  <img src="https://komarev.com/ghpvc/?username=ThanhNguyxnOrg&label=Profile%20Views&color=0e75b6&style=flat-square" alt="ThanhNguyxnOrg views" />
-  <img src="https://img.shields.io/badge/26-Repositories-8A2BE2?style=flat-square" alt="17 repositories" />
-  <img src="https://img.shields.io/badge/Top-TS%20%C2%B7%20Py%20%C2%B7%20JS%20%C2%B7%20Rust?style=flat-square" alt="Top languages" />
-  <img src="https://img.shields.io/badge/Focus-developer--tools%20%C2%B7%20typescript?style=flat-square" alt="Focus areas" />
+  <a href="https://thanhnguyxnorg.github.io">
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=38BDF8&center=true&vCenter=true&width=720&lines=An+independent+technology+practice.;Developer+tools%2C+AI+workflows+and+open-source+utilities.;Fundamentals+first%2C+systems+over+hype.;Everything+here+syncs+itself+from+live+GitHub+data." alt="An independent technology practice" />
+  </a>
 </div>
 
-<div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=18&pause=1000&color=22C55E&center=true&vCenter=true&width=600&lines=Build.+Explore.+Evolve.;An+independent+technology+practice." alt="Build. Explore. Evolve." />
-</div>
+<!-- AUTO-BADGES-START -->
+<p align="center">
+  <img src="https://img.shields.io/badge/Repositories-26-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 26" />
+  <img src="https://img.shields.io/badge/Stars-18-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 18" />
+  <img src="https://img.shields.io/badge/Released%20projects-16-22C55E?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0B1220" alt="Released projects: 16" />
+  <img src="https://img.shields.io/badge/Top%20languages-TypeScript%20%C2%B7%20Python%20%C2%B7%20JavaScript%20%C2%B7%20Rust-06B6D4?style=for-the-badge&logo=codeforces&logoColor=white&labelColor=0B1220" alt="Top languages: TypeScript · Python · JavaScript · Rust" />
+</p>
+<!-- AUTO-BADGES-END -->
 
----
+<p align="center">
+  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Live_site-thanhnguyxnorg.github.io-38BDF8?style=flat-square&logo=googlechrome&logoColor=white&labelColor=0B1220" alt="Live site" /></a>
+  <a href="https://github.com/orgs/ThanhNguyxnOrg/followers"><img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?style=flat-square&logo=github&label=followers&color=8B5CF6&labelColor=0B1220" alt="Followers" /></a>
+  <img src="https://komarev.com/ghpvc/?username=ThanhNguyxnOrg&label=profile%20views&color=6366F1&style=flat-square" alt="Profile views" />
+</p>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
 
 ### About
 
-An independent technology practice focused on building, exploring, and evolving ideas — all work lives at [github.com/ThanhNguyxnOrg](https://github.com/ThanhNguyxnOrg).
+An independent technology practice focused on building, exploring, and evolving ideas.
 
-- Building practical developer tools, AI workflows, and open-source utilities
-- Learning in public: fundamentals first, systems over hype
-- Documenting everything worth keeping
-- Preserving older work and giving good projects a second life ([migration note](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/migration.md))
-- Open to useful discussions and meaningful collaboration — start with an issue
-- Explore everything on the live site: [thanhnguyxnorg.github.io](https://thanhnguyxnorg.github.io) — principles, journey, live stack and the full project index
+- **Build** practical developer tools, AI workflows, and open-source utilities.
+- **Learn in public**: fundamentals first, systems over hype.
+- **Document** everything worth keeping.
+- **Preserve** older work and give good projects a second life ([migration note](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/migration.md)).
+- **Collaborate**: useful discussions are welcome, start with an issue.
 
----
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
 
 ### Tech Stack
 
+<!-- AUTO-TECHSTACK-START -->
 <p align="center">
-  <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=ts,js,py,go,rust,powershell,vue,svelte,tauri,docker,nodejs,express,git,githubactions,vscode&perline=8" alt="Tech stack icons" />
+  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/stack.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-light.svg?sanitize=true" />
+      <img src="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" alt="Tech stack: TypeScript, JavaScript, Python, CSS, Rust, Go, HTML5, Bash, C++, LaTeX, React, Vite, Tailwind CSS, Tauri, Three.js, Electron, Nuxt, Svelte, Vue.js, WebGL, Celery, Django, PostgreSQL, Redis, Model Context Protocol, Claude, Anthropic, DeepSeek, Gemini, AWS, Azure, Docker, GitHub Actions, Google Cloud, Kubernetes, Terraform, Claude Code, GitHub, Blender, CMake, Cursor, Docusaurus, Git, PowerShell" />
+    </picture>
   </a>
 </p>
+<!-- AUTO-TECHSTACK-END -->
 
-Details: [docs/stack.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/stack.md)
+<p align="center"><sub>Detected from every repository's languages and topics · per-repository index: <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/stack.md">docs/stack.md</a></sub></p>
 
----
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
 
 ### Showcase
 
 <!-- AUTO-TOP6-START -->
-| Project | What it is | Stack | Stars |
-|---|---|---|---|
-| [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) | Open-source game latency reducer & ping booster via WinTun and Go VPS Relay | Go | ★ 5 |
-| [blendops](https://github.com/ThanhNguyxnOrg/blendops) | AI-native Blender workflow and skill pack for non-Blender users, built around official Blender MCP,... | JavaScript | ★ 4 |
-| [lumeo](https://github.com/ThanhNguyxnOrg/lumeo) | Bilingual captions and live AI dubbing for YouTube. Three tiers, one click: free caption... | JavaScript | ★ 3 |
-| [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub) | A curated collection of awesome free APIs for developers. Categorized, tested daily, and... | Python | ★ 1 |
-| [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) | Community-driven IT certification prep — curated resources, 1,590+ original practice questions,... | TypeScript | ★ 1 |
-| [chess-on-glass](https://github.com/ThanhNguyxnOrg/chess-on-glass) | Cross-platform chess assistant that watches the board, tracks the game, and presents or speaks... | TypeScript | ★ 1 |
+<table>
+<tr>
+<td width="50%" valign="top">
+<h4><a href="https://github.com/ThanhNguyxnOrg/lagvex">lagvex</a></h4>
+<p>Open-source game latency reducer &amp; ping booster via WinTun and Go VPS Relay</p>
+<img src="https://img.shields.io/badge/Go-00ADD8?style=flat-square" alt="Go" />
+<img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/lagvex?style=flat-square&logo=github&label=stars&color=FBBF24" alt="lagvex stars" />
+<img src="https://img.shields.io/github/last-commit/ThanhNguyxnOrg/lagvex?style=flat-square&label=updated&color=22C55E" alt="lagvex last commit" />
+</td>
+<td width="50%" valign="top">
+<h4><a href="https://github.com/ThanhNguyxnOrg/blendops">blendops</a></h4>
+<p>AI-native Blender workflow and skill pack for non-Blender users, built around official Blender MCP, Claude Blender...</p>
+<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square" alt="JavaScript" />
+<img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&logo=github&label=stars&color=FBBF24" alt="blendops stars" />
+<img src="https://img.shields.io/github/last-commit/ThanhNguyxnOrg/blendops?style=flat-square&label=updated&color=22C55E" alt="blendops last commit" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h4><a href="https://github.com/ThanhNguyxnOrg/lumeo">lumeo</a></h4>
+<p>Bilingual captions and live AI dubbing for YouTube. Three tiers, one click: free caption translation, ~5s Standard dub,...</p>
+<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square" alt="JavaScript" />
+<img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/lumeo?style=flat-square&logo=github&label=stars&color=FBBF24" alt="lumeo stars" />
+<img src="https://img.shields.io/github/last-commit/ThanhNguyxnOrg/lumeo?style=flat-square&label=updated&color=22C55E" alt="lumeo last commit" />
+</td>
+<td width="50%" valign="top">
+<h4><a href="https://github.com/ThanhNguyxnOrg/apidex-hub">apidex-hub</a></h4>
+<p>A curated collection of awesome free APIs for developers. Categorized, tested daily, and well-documented. Your one-stop...</p>
+<img src="https://img.shields.io/badge/Python-3776AB?style=flat-square" alt="Python" />
+<img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/apidex-hub?style=flat-square&logo=github&label=stars&color=FBBF24" alt="apidex-hub stars" />
+<img src="https://img.shields.io/github/last-commit/ThanhNguyxnOrg/apidex-hub?style=flat-square&label=updated&color=22C55E" alt="apidex-hub last commit" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h4><a href="https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa">awesome-cert-sherpa</a></h4>
+<p>Community-driven IT certification prep — curated resources, 1,590+ original practice questions, anti-dump pledge. AWS,...</p>
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square" alt="TypeScript" />
+<img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/awesome-cert-sherpa?style=flat-square&logo=github&label=stars&color=FBBF24" alt="awesome-cert-sherpa stars" />
+<img src="https://img.shields.io/github/last-commit/ThanhNguyxnOrg/awesome-cert-sherpa?style=flat-square&label=updated&color=22C55E" alt="awesome-cert-sherpa last commit" />
+</td>
+<td width="50%" valign="top">
+<h4><a href="https://github.com/ThanhNguyxnOrg/chess-on-glass">chess-on-glass</a></h4>
+<p>Cross-platform chess assistant that watches the board, tracks the game, and presents or speaks engine suggestions -...</p>
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square" alt="TypeScript" />
+<img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/chess-on-glass?style=flat-square&logo=github&label=stars&color=FBBF24" alt="chess-on-glass stars" />
+<img src="https://img.shields.io/github/last-commit/ThanhNguyxnOrg/chess-on-glass?style=flat-square&label=updated&color=22C55E" alt="chess-on-glass last commit" />
+</td>
+</tr>
+</table>
 <!-- AUTO-TOP6-END -->
 
-Full auto-updated list of all repositories: [docs/projects.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/projects.md)
+<p align="center"><sub>Ranked by stars · every repository: <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/projects.md">docs/projects.md</a></sub></p>
 
----
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
+
+### Latest Releases
+
+<!-- AUTO-RELEASES-START -->
+| Project | Latest release | Published |
+|---|---|---|
+| [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | <a href="https://github.com/ThanhNguyxnOrg/cp-sync/releases/tag/v1.6.2"><img src="https://img.shields.io/badge/v1.6.2-6366F1?style=flat-square&logo=github" alt="v1.6.2" /></a> | 2026-12-05 |
+| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/v0.3.0-6366F1?style=flat-square&logo=github" alt="v0.3.0" /></a> | 2026-12-05 |
+| [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | <a href="https://github.com/ThanhNguyxnOrg/git-account-switcher/releases/tag/v1.0.1"><img src="https://img.shields.io/badge/v1.0.1-6366F1?style=flat-square&logo=github" alt="v1.0.1" /></a> | 2026-12-05 |
+| [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/v0.1.0-6366F1?style=flat-square&logo=github" alt="v0.1.0" /></a> | 2026-12-05 |
+| [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) | <a href="https://github.com/ThanhNguyxnOrg/ClipForge/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-05 |
+| [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | <a href="https://github.com/ThanhNguyxnOrg/Pixelcraft/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/v0.3.0-6366F1?style=flat-square&logo=github" alt="v0.3.0" /></a> | 2026-11-28 |
+<!-- AUTO-RELEASES-END -->
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
 
 ### Philosophy
 
@@ -63,21 +135,15 @@ Full auto-updated list of all repositories: [docs/projects.md](https://github.co
 
 Practical, understandable, reusable, documented — built step by step. More: [docs/philosophy.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/philosophy.md)
 
----
-
-### Pinned Strategy
-
-No manual pins — GitHub's popular list and the Showcase above already surface what matters most.
-
----
+<br />
 
 <div align="center">
-  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Website-thanhnguyxnorg.github.io-F59E0B?style=for-the-badge" alt="Website" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/.github"><img src="https://img.shields.io/badge/Docs-Community%20Files-3B82F6?style=for-the-badge" alt="Docs" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SUPPORT.md"><img src="https://img.shields.io/badge/Support-Best%20Effort-0EA5E9?style=for-the-badge" alt="Support" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/Security-Report%20Responsibly-DC2626?style=for-the-badge" alt="Security" /></a>
+  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Website-thanhnguyxnorg.github.io-F59E0B?style=for-the-badge&labelColor=0B1220" alt="Website" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/.github"><img src="https://img.shields.io/badge/Docs-Community_Files-3B82F6?style=for-the-badge&labelColor=0B1220" alt="Docs" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SUPPORT.md"><img src="https://img.shields.io/badge/Support-Best_Effort-0EA5E9?style=for-the-badge&labelColor=0B1220" alt="Support" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/Security-Report_Responsibly-DC2626?style=for-the-badge&labelColor=0B1220" alt="Security" /></a>
 </div>
 
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&height=100&section=footer" width="100%" alt="Footer" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,50:8B5CF6,100:6366F1&height=120&section=footer" width="100%" alt="Footer" />
 </div>

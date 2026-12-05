@@ -8,7 +8,7 @@ on:
       - 'scripts/test_sync_org.py'
       - '.github/workflows/sync-org.yml'
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
         run: |
           git config user.name "thanhnguyxnagent[bot]"
           git config user.email "296222857+thanhnguyxnagent[bot]@users.noreply.github.com"
-          git add profile/README.md docs/projects.md docs/stack.md
+          git add profile/README.md profile/assets docs/projects.md docs/stack.md
           git diff --cached --quiet || git commit -m "chore: sync org showcase tables [skip ci]"
       - name: Push
         run: git push
