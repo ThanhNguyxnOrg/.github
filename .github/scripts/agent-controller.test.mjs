@@ -876,6 +876,8 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
     { name: 'Agent PR needing review', labels: [], state: 'failure', hold: true, author: 'ThanhNguyxnAgent[bot]' },
     { name: 'maintainer PR requests only the team', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn' },
     { name: 'maintainer PR retains the team request', labels: [], state: 'failure', hold: true, author: 'RealThanhNguyxn', teamRequested: true },
+    { name: 'existing maintainer PR adds the missing author without reassigning the other maintainer', labels: [], state: 'failure',
+      hold: true, author: 'ThanhNguyxn07', teamRequested: true, assignees: ['RealThanhNguyxn'], missingAssignees: ['ThanhNguyxn07'] },
     { name: 'held PR removes legacy individual requests but retains existing assignments', labels: [], state: 'failure', hold: true,
       legacyRequested: true, assignees: ['realthanhnguyxn', 'ThanhNguyxn07', 'unmanaged'] },
     { name: 'team request rejected', labels: [], state: 'failure', hold: true, rejectTeam: true },
@@ -961,8 +963,8 @@ test('processPullRequest reconciles stale CI and conflict vetoes in the same pas
       assert.deepEqual(reviewRequests.map(({ method, body }) => ({ method, body })), expectedRequests);
       const assignmentRequests = requests.filter(r => r.path.endsWith('/assignees'));
       let expectedAssignments = [];
-      if (scenario.hold && !scenario.assignees) {
-        const assignees = scenario.author === 'RealThanhNguyxn' ? ['ThanhNguyxn07'] : ['RealThanhNguyxn', 'ThanhNguyxn07'];
+      if (scenario.hold && (!scenario.assignees || scenario.missingAssignees)) {
+        const assignees = scenario.missingAssignees || ['RealThanhNguyxn', 'ThanhNguyxn07'];
         expectedAssignments = [{ method: 'POST', body: { assignees } }];
       } else if (!scenario.hold && scenario.assignees) {
         expectedAssignments = [{ method: 'DELETE', body: { assignees: ['RealThanhNguyxn', 'ThanhNguyxn07'] } }];

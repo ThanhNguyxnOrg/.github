@@ -754,11 +754,10 @@ async function updateTeamReviewRequests(fullName, number, method, teams) {
   }
 }
 
-async function assignHumans(fullName, item) {
-  const author = String(item.user?.login || '').toLowerCase();
+async function assignHumans(fullName, item, { excludeAuthor = false } = {}) {
   const currentAssignees = new Set((item.assignees || []).map(user => user.login.toLowerCase()));
-  const assignees = config.assignees.filter(name =>
-    name.toLowerCase() !== author && !currentAssignees.has(name.toLowerCase()));
+  if (excludeAuthor) currentAssignees.add(String(item.user?.login || '').toLowerCase());
+  const assignees = config.assignees.filter(name => !currentAssignees.has(name.toLowerCase()));
   if (assignees.length) {
     try {
       await request('/repos/' + fullName + '/issues/' + item.number + '/assignees', {
@@ -1227,7 +1226,7 @@ async function processIssue(repo, issue) {
   const toAdd = [category];
   if (category === 'security') toAdd.push('needs-review');
   await addLabels(fullName, issue.number, toAdd);
-  await assignHumans(fullName, issue);
+  await assignHumans(fullName, issue, { excludeAuthor: true });
   console.log('[issue]', fullName + '#' + issue.number + ': ' + category);
 }
 
