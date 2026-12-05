@@ -45,7 +45,7 @@ jobs:
         run: |
           git config user.name "thanhnguyxnagent[bot]"
           git config user.email "296222857+thanhnguyxnagent[bot]@users.noreply.github.com"
-          git add profile/README.md docs/projects.md docs/stack.md
+          git add profile/README.md profile/assets docs/projects.md docs/stack.md
           git diff --cached --quiet || git commit -m "chore: sync org showcase tables [skip ci]"
       - name: Push
         run: git push

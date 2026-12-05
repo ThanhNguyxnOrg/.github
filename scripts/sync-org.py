@@ -4,6 +4,7 @@ Every generated section lives between HTML comment markers, so hand-written
 content around them is never touched:
 
 - profile/README.md: org badges, animated tech stack, showcase cards, latest releases
+- profile/assets/techstack-{dark,light}.svg: themed tech stack banners with the logos inlined
 - docs/projects.md: full repository table and repository count badge
 - docs/stack.md: language counts and per-technology repository index
 
@@ -50,7 +51,20 @@ SKIP_NAMES = {".github"}
 MAX_DESC = 100
 CARD_DESC = 120
 RELEASE_LIMIT = 6
-ICON_SIZE = 44
+ASSET_DIR = "profile/assets"
+THEMES = {
+    "dark": {"tile": "#161B22", "stroke": "#30363D", "label": "#8B949E"},
+    # Tech Stack Studio logos are tuned for dark surfaces, so light pages keep dark tiles.
+    "light": {"tile": "#1F2328", "stroke": "#D0D7DE", "label": "#57606A"},
+}
+FONT = "-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif"
+PER_ROW = 12
+TILE = 60
+TILE_GAP = 8
+ICON_INSET = 7
+PAD = 16
+LABEL_HEIGHT = 24
+SECTION_GAP = 10
 # A language counts for a repository once it holds this share of its bytes.
 LANGUAGE_MIN_SHARE = 0.05
 # Topics whose catalog alias would name an unrelated technology.
@@ -161,23 +175,108 @@ def fetch_catalog():
         return []
 
 
-def svg_is_valid(url):
-    try:
-        with urllib.request.urlopen(api_request(url, "")) as res:
-            ET.fromstring(res.read())
-        return True
-    except (urllib.error.URLError, ET.ParseError, ValueError):
-        return False
+def fetch_svg(url):
+    with urllib.request.urlopen(api_request(url, "")) as res:
+        return res.read().decode("utf-8")
 
 
-def resolve_icon_paths(stack, catalog, validator=svg_is_valid):
-    """Use each animated logo, falling back to the static source when the animated SVG cannot render."""
+def load_icon_svgs(stack, catalog, fetch=fetch_svg):
+    """Return id -> SVG markup: the animated logo, or the static one when the animated SVG is not valid XML."""
     by_id = {icon["id"]: icon for icon in catalog}
-    for icon_id in stack:
+    svgs = {}
+    for icon_id in sorted(stack):
         icon = by_id[icon_id]
-        if not validator(f"{STUDIO}/{icon['svg']}") and icon.get("sourceSvg"):
+        markup = fetch(f"{STUDIO}/{icon['svg']}")
+        try:
+            ET.fromstring(markup)
+        except ET.ParseError:
+            if not icon.get("sourceSvg"):
+                continue
             print(f"::warning::animated logo for {icon_id} is not valid SVG; using the static logo", file=sys.stderr)
             icon["svg"] = icon["sourceSvg"]
+            markup = fetch(f"{STUDIO}/{icon['svg']}")
+        svgs[icon_id] = markup
+    return svgs
+
+
+def load_icon_tones(stack, catalog, fetch=fetch_svg):
+    """Return id -> tone of the static logo, whose flat brand colors show how it reads on a theme."""
+    by_id = {icon["id"]: icon for icon in catalog}
+    return {
+        icon_id: icon_tone(fetch(f"{STUDIO}/{by_id[icon_id]['sourceSvg']}"))
+        for icon_id in sorted(stack)
+        if by_id[icon_id].get("sourceSvg")
+    }
+
+
+def luminance(hex_color):
+    hex_color = hex_color.lstrip("#")
+    if len(hex_color) == 3:
+        hex_color = "".join(c * 2 for c in hex_color)
+    r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def icon_tone(markup):
+    """'dark' or 'light' when every painted color of a logo sits at one end of the luminance range."""
+    colors = re.findall(r'(?:fill|stroke)(?:="|:)\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b', markup)
+    lums = [luminance(c) for c in colors]
+    if not lums:
+        return "dark"
+    if max(lums) < 0.22:
+        return "dark"
+    if min(lums) > 0.85:
+        return "light"
+    return None
+
+
+def nest_svg(markup, x, y, size):
+    markup = re.sub(r"^\s*(<\?xml[^>]*\?>\s*)?", "", markup)
+    return re.sub(r"^<svg\b", f'<svg x="{x}" y="{y}" width="{size}" height="{size}"', markup, count=1)
+
+
+def render_techstack_svg(stack, catalog, svgs, theme, repo_count, tones=None):
+    colors = THEMES[theme]
+    width = PER_ROW * TILE + (PER_ROW - 1) * TILE_GAP + 2 * PAD
+    parts, y = [], PAD
+    for cat, items in group_stack(stack, catalog):
+        items = [item for item in items if item[0]["id"] in svgs]
+        if not items:
+            continue
+        label = html_escape(CATEGORY_LABELS.get(cat, cat).upper())
+        parts.append(
+            f'<text x="{width / 2:g}" y="{y + 12}" text-anchor="middle" font-family="{FONT}" font-size="11" '
+            f'font-weight="700" letter-spacing="1.6" fill="{colors["label"]}">{label}</text>'
+        )
+        y += LABEL_HEIGHT
+        for row_start in range(0, len(items), PER_ROW):
+            row = items[row_start : row_start + PER_ROW]
+            row_width = len(row) * TILE + (len(row) - 1) * TILE_GAP
+            x = (width - row_width) / 2
+            for icon, repo_names in row:
+                plural = "repo" if len(repo_names) == 1 else "repos"
+                inner = nest_svg(svgs[icon["id"]], f"{x + ICON_INSET:g}", f"{y + ICON_INSET:g}", TILE - 2 * ICON_INSET)
+                tone = tones.get(icon["id"]) if tones is not None else icon_tone(svgs[icon["id"]])
+                if tone == "dark":
+                    inner = f'<g style="filter:invert(1) hue-rotate(180deg)">{inner}</g>'
+                parts.append(
+                    f'<g><title>{html_escape(icon["name"])} \u00b7 {len(repo_names)} {plural}</title>'
+                    f'<rect x="{x:g}" y="{y}" width="{TILE}" height="{TILE}" rx="14" fill="{colors["tile"]}" '
+                    f'stroke="{colors["stroke"]}"/>{inner}</g>'
+                )
+                x += TILE + TILE_GAP
+            y += TILE + TILE_GAP
+        y += SECTION_GAP
+    parts.append(
+        f'<text x="{width / 2:g}" y="{y + 6}" text-anchor="middle" font-family="{FONT}" font-size="11" '
+        f'fill="{colors["label"]}">{len(svgs)} technologies across {repo_count} repositories \u00b7 '
+        "animated logos by Tech Stack Studio</text>"
+    )
+    height = y + 6 + PAD
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
+        f'role="img" aria-label="Tech stack">\n' + "\n".join(parts) + "\n</svg>\n"
+    )
 
 
 def clean(text, limit=MAX_DESC):
@@ -213,7 +312,7 @@ def render_top6(repos, org="ThanhNguyxnOrg"):
         cards.append(
             '<td width="50%" valign="top">\n'
             f'<h4><a href="https://github.com/{org}/{name}">{html_escape(name)}</a></h4>\n'
-            f"<sub>{html_escape(clean(r.get('description'), CARD_DESC))}</sub><br /><br />\n"
+            f"<p>{html_escape(clean(r.get('description'), CARD_DESC))}</p>\n"
             f'<img src="https://img.shields.io/badge/{badge_text(lang)}-{color}?style=flat-square" alt="{html_escape(lang)}" />\n'
             f'<img src="https://img.shields.io/github/stars/{org}/{name}?style=flat-square&logo=github&label=stars&color=FBBF24" alt="{html_escape(name)} stars" />\n'
             f'<img src="https://img.shields.io/github/last-commit/{org}/{name}?style=flat-square&label=updated&color=22C55E" alt="{html_escape(name)} last commit" />\n'
@@ -318,25 +417,23 @@ def group_stack(stack, catalog):
     ]
 
 
-def render_techstack(stack, catalog, repo_count):
-    lines = []
-    for cat, items in group_stack(stack, catalog):
-        icons = []
-        for icon, repo_names in items:
-            plural = "repo" if len(repo_names) == 1 else "repos"
-            title = html_escape(f"{icon['name']} \u00b7 {len(repo_names)} {plural}")
-            href = html_escape(icon.get("docsUrl") or STUDIO)
-            icons.append(
-                f'  <a href="{href}" title="{title}"><img src="{STUDIO}/{icon["svg"]}" width="{ICON_SIZE}" height="{ICON_SIZE}" alt="{html_escape(icon["name"])}" /></a>'
-            )
-        label = html_escape(CATEGORY_LABELS.get(cat, cat).upper())
-        lines.append(f'<p align="center"><sub><b>{label}</b></sub></p>\n<p align="center">\n' + "&nbsp;\n".join(icons) + "\n</p>")
-    total = len(stack)
-    lines.append(
-        f'<p align="center"><sub>{total} technologies detected across {repo_count} repositories \u00b7 '
-        f'animated logos by <a href="https://github.com/ThanhNguyxnOrg/Techstack-Studio">Tech Stack Studio</a></sub></p>'
+def techstack_asset_url(org, theme):
+    return f"https://raw.githubusercontent.com/{org}/.github/main/{ASSET_DIR}/techstack-{theme}.svg?sanitize=true"
+
+
+def render_techstack(stack, catalog, org="ThanhNguyxnOrg"):
+    names = ", ".join(icon["name"] for _, items in group_stack(stack, catalog) for icon, _ in items)
+    return (
+        '<p align="center">\n'
+        f'  <a href="https://github.com/{org}/.github/blob/main/docs/stack.md">\n'
+        "    <picture>\n"
+        f'      <source media="(prefers-color-scheme: dark)" srcset="{techstack_asset_url(org, "dark")}" />\n'
+        f'      <source media="(prefers-color-scheme: light)" srcset="{techstack_asset_url(org, "light")}" />\n'
+        f'      <img src="{techstack_asset_url(org, "dark")}" alt="Tech stack: {html_escape(names)}" />\n'
+        "    </picture>\n"
+        "  </a>\n"
+        "</p>"
     )
-    return "\n\n".join(lines)
 
 
 def render_techstack_index(stack, catalog, org="ThanhNguyxnOrg"):
@@ -346,7 +443,7 @@ def render_techstack_index(stack, catalog, org="ThanhNguyxnOrg"):
         for icon, repo_names in items:
             repos_md = ", ".join(f"[{n}](https://github.com/{org}/{n})" for n in repo_names)
             lines.append(
-                f'| <img src="{STUDIO}/{icon["svg"]}" width="28" height="28" alt="{html_escape(icon["name"])}" />'
+                f'| <img src="{STUDIO}/{icon["svg"]}" width="40" height="40" alt="{html_escape(icon["name"])}" />'
                 f" | {icon['name']} | {repos_md} |"
             )
         lines.append("")
@@ -424,10 +521,16 @@ def main():
         (RELEASES_START, RELEASES_END, render_releases(releases, args.org)),
     ]
     stack_doc = [(STACK_START, STACK_END, render_stack(repos))]
+    assets = {}
     if catalog:
         stack = detect_stack(repos, fetch_languages(args.org, repos, token), catalog)
-        resolve_icon_paths(stack, catalog)
-        readme.append((TECH_START, TECH_END, render_techstack(stack, catalog, len(repos))))
+        svgs = load_icon_svgs(stack, catalog)
+        tones = load_icon_tones(stack, catalog)
+        for theme in THEMES:
+            assets[f"{ASSET_DIR}/techstack-{theme}.svg"] = render_techstack_svg(
+                stack, catalog, svgs, theme, len(repos), tones
+            )
+        readme.append((TECH_START, TECH_END, render_techstack(stack, catalog, args.org)))
         stack_doc.append((TECH_INDEX_START, TECH_INDEX_END, render_techstack_index(stack, catalog, args.org)))
 
     changes = plan_updates(
@@ -439,11 +542,16 @@ def main():
         len(repos),
     )
 
+    for path, content in assets.items():
+        if not os.path.exists(path) or open(path, encoding="utf-8").read() != content:
+            changes[path] = content
+
     if args.check:
         print("would update: " + (", ".join(sorted(changes)) or "nothing"))
         return 1 if changes else 0
 
     for path, content in changes.items():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(content)
     print("updated: " + (", ".join(sorted(changes)) or "nothing"))

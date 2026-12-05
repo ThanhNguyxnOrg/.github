@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 import urllib.error
 from pathlib import Path
 from unittest.mock import patch
@@ -72,19 +73,44 @@ class SyncOrgTests(unittest.TestCase):
         self.assertNotIn("css3", stack)
         self.assertNotIn("fastapi", stack)
 
-    def test_render_techstack_groups_by_category_with_animated_logos(self) -> None:
-        stack = {"react": ["a", "b"], "typescript": ["a"]}
-        rendered = sync_org.render_techstack(stack, self.CATALOG, 2)
-        self.assertLess(rendered.index("LANGUAGES"), rendered.index("FRONTEND"))
-        self.assertIn(f"{sync_org.STUDIO}/icons/animated/react.svg", rendered)
-        self.assertIn('title="React \u00b7 2 repos"', rendered)
-
     def test_invalid_animated_logo_falls_back_to_static_source(self) -> None:
         catalog = [dict(icon, sourceSvg=icon["svg"].replace("animated", "source")) for icon in self.CATALOG]
-        sync_org.resolve_icon_paths({"react": ["a"], "go": ["b"]}, catalog, validator=lambda url: "react" not in url)
+        good = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#61DAFB" d="M0 0h1"/></svg>'
+        fetch = lambda url: '<svg a="1" a="2"></svg>' if url.endswith("animated/react.svg") else good
+        svgs = sync_org.load_icon_svgs({"react": ["a"], "go": ["b"]}, catalog, fetch=fetch)
         by_id = {icon["id"]: icon for icon in catalog}
         self.assertEqual(by_id["react"]["svg"], "icons/source/react.svg")
         self.assertEqual(by_id["go"]["svg"], "icons/animated/go.svg")
+        self.assertEqual(svgs["react"], good)
+
+    def test_icon_tone_flags_logos_unreadable_on_a_theme(self) -> None:
+        self.assertEqual(sync_org.icon_tone('<path fill="#000000"/><path style="fill:#111"/>'), "dark")
+        self.assertEqual(sync_org.icon_tone('<path fill="#FFFFFF"/>'), "light")
+        self.assertIsNone(sync_org.icon_tone('<path fill="#3178C6"/><path fill="#FFFFFF"/>'))
+
+    def test_techstack_svg_inlines_logos_and_inverts_dark_ones(self) -> None:
+        svgs = {
+            "react": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#61DAFB" d="M0 0h1"/></svg>',
+            "go": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000000" d="M0 0h1"/></svg>',
+        }
+        stack = {"react": ["a"], "go": ["a", "b"]}
+        dark = sync_org.render_techstack_svg(stack, self.CATALOG, svgs, "dark", 2)
+        light = sync_org.render_techstack_svg(stack, self.CATALOG, svgs, "light", 2)
+        ET.fromstring(dark)
+        self.assertEqual(dark.count("filter:invert(1)"), 1)
+        self.assertEqual(light.count("filter:invert(1)"), 1)
+        self.assertIn(sync_org.THEMES["light"]["label"], light)
+        themed = sync_org.render_techstack_svg(stack, self.CATALOG, svgs, "dark", 2, tones={"react": "dark", "go": None})
+        self.assertEqual(themed.count("filter:invert(1)"), 1)
+        self.assertGreater(themed.index("filter:invert(1)"), themed.index("<title>React"))
+        self.assertIn("<title>Go \u00b7 2 repos</title>", dark)
+        self.assertLess(dark.index("LANGUAGES"), dark.index("FRONTEND"))
+
+    def test_render_techstack_uses_themed_picture(self) -> None:
+        rendered = sync_org.render_techstack({"react": ["a"]}, self.CATALOG)
+        self.assertIn('media="(prefers-color-scheme: dark)"', rendered)
+        self.assertIn("profile/assets/techstack-light.svg?sanitize=true", rendered)
+        self.assertIn('alt="Tech stack: React"', rendered)
 
     def test_api_get_optional_only_swallows_missing_resources(self) -> None:
         def fail(code):
