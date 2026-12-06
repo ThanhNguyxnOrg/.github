@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
-import { createCommit, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, RELEASE_BRANCH } from './release-controller.mjs';
+import { createCommit, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, RELEASE_BRANCH } from './release-controller.mjs';
 
 test('missing HEAD checks dispatch their configured workflows once per workflow', async () => {
   const requiredChecks = [
@@ -518,6 +518,77 @@ test('Conventional Commit types map to the configured SemVer levels', () => {
   assert.equal(classifyConventionalCommit('feat: change auth\n\nBREAKING CHANGE: old tokens are rejected').level, 'major');
 });
 
+
+test('an unprefixed desktop redesign still prepares a patch release', async () => {
+  const comparison = {
+    files: [{ filename: 'apps/desktop/src/App.tsx' }, { filename: 'README.md' }],
+    commits: [
+      { commit: { message: 'Redesign the desktop workbench and harden evidence exports' } },
+      { commit: { message: 'docs: show the Workbench preview at the top of the README' } }
+    ]
+  };
+  const request = test.mock.fn();
+  assert.equal(bumpSemver('0.1.0', await releaseLevelForChanges('org/MobiTether', comparison, {}, request)), '0.1.1');
+  assert.equal(request.mock.callCount(), 0);
+  for (const message of ['docs: update example', 'chore: update CLI', 'refactor: reorganize CLI', 'fix: guard empty argument']) {
+    assert.equal(await releaseLevelForChanges('org/project', { ...comparison, commits: [{ commit: { message } }] }, {}, request), 'patch');
+  }
+});
+
+test('non-core changes do not release even if titled as a feature', async () => {
+  const comparison = {
+    files: ['README.md', 'crates/cli/README.md', 'apps/desktop/docs/guide.html', '.github/workflows/ci.yml',
+      '.gitignore', 'LICENSE', 'crates/cli/LICENSE.txt', 'assets/demo/workbench.gif', 'docs/screenshot.png',
+      'assets/screenshots/preview.webp'].map(filename => ({ filename })),
+    commits: [{ sha: 'feature', commit: { message: 'feat: update docs and CI' } }]
+  };
+  const request = test.mock.fn();
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}, request), null);
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test('only core conventional changes can raise the patch bump', async () => {
+  const comparison = {
+    files: [{ filename: 'src/server.js' }, { filename: 'docs/guide.html' }],
+    commits: [
+      { sha: 'breaking-docs', commit: { message: 'feat!: reorganize documentation' } },
+      { sha: 'feature', commit: { message: 'feat: add server' } }
+    ]
+  };
+  const request = test.mock.fn(async path => ({ files: [{ filename: path.includes('/feature?') ? 'src/server.js' : 'docs/guide.html' }] }));
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}, request), 'minor');
+  assert.deepEqual(request.mock.calls.map(call => call.arguments[0]), [
+    '/repos/org/project/commits/breaking-docs?per_page=100&page=1',
+    '/repos/org/project/commits/feature?per_page=100&page=1'
+  ]);
+  comparison.commits[1].commit.message = 'fix: guard empty argument';
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}, request), 'patch');
+  comparison.commits[1].commit.message = 'feat!: remove old server';
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}, request), 'major');
+});
+
+test('repository overrides replace default ignores and renames retain both paths', async () => {
+  const comparison = {
+    files: [{ filename: 'docs/example.js', previous_filename: 'src/example.js' }],
+    commits: [{ commit: { message: 'Move obsolete example out of the runtime' } }]
+  };
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}), 'patch');
+  assert.equal(await releaseLevelForChanges('org/project', comparison, { ignoredPaths: ['docs/**', 'src/**'] }), null);
+  assert.equal(await releaseLevelForChanges('org/project', comparison, { ignoredPaths: ['src/**'] }), 'patch');
+});
+
+test('look past the first page of a feature commit to find a core file', async () => {
+  const comparison = {
+    files: [{ filename: 'src/server.js' }],
+    commits: [{ sha: 'feature', commit: { message: 'feat: add server' } }]
+  };
+  const request = test.mock.fn(async path => ({ files: path.endsWith('page=1')
+    ? Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.md` }))
+    : [{ filename: 'src/server.js' }]
+  }));
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}, request), 'minor');
+  assert.equal(request.mock.callCount(), 2);
+});
 
 test('release notes preserve conventional sections and append other changes in input order', () => {
   const messages = [
