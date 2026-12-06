@@ -1,6 +1,17 @@
 {
   "schemaVersion": 1,
   "organization": "ThanhNguyxnOrg",
+  "ignoredPaths": [
+    "**/*.md",
+    "**/*.markdown",
+    "**/docs/**",
+    ".github/**",
+    ".gitignore",
+    "**/LICENSE",
+    "**/LICENSE.*",
+    "**/screenshots/**",
+    "assets/demo/**"
+  ],
   "conventionalCommitPolicy": {
     "breaking": "major",
     "feat": "minor",

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { posix as path } from 'node:path';
-import { evaluateRequiredChecks, getRepositoryProfile } from './check-policy.mjs';
+import { evaluateRequiredChecks, getRepositoryProfile, matchesPathPattern } from './check-policy.mjs';
 import { releaseBodyFromChangelog } from './release-changelog.mjs';
 import { parseSemver, compareVersions, classifyConventionalCommit, makeReleaseNotes, releaseIntent, notesSincePublishedRelease } from './release-notes.mjs';
 export { classifyConventionalCommit, makeReleaseNotes, releaseIntent } from './release-notes.mjs';
@@ -84,6 +84,43 @@ export function highestReleaseLevel(commits) {
     if (parsed && (!best || rank[parsed.level] > rank[best])) best = parsed.level;
   }
   return best;
+}
+
+function touchesCore(files, ignoredPaths) {
+  return files.some(file => [file.filename, file.previous_filename].some(
+    filename => filename && !ignoredPaths.some(pattern => matchesPathPattern(filename, pattern))
+  ));
+}
+
+export async function releaseLevelForChanges(fullName, comparison, rule, request = api) {
+  const ignoredPaths = rule.ignoredPaths ?? config.ignoredPaths;
+  if (!Array.isArray(comparison.files)) {
+    console.warn('[release-hold]', fullName, 'comparison has no changed-file evidence');
+    return null;
+  }
+  if (!touchesCore(comparison.files, ignoredPaths)) {
+    if (comparison.files.length >= 300) {
+      console.warn('[release-hold]', fullName, 'comparison reached the file limit without showing core changes');
+    }
+    return null;
+  }
+
+  const classified = comparison.commits.map(commit => ({
+    sha: commit.sha,
+    level: classifyConventionalCommit(commit.commit?.message)?.level
+  }));
+  // The comparison proves that the release has core changes. Only commits
+  // touching core may raise the bump above the default patch.
+  for (const level of ['major', 'minor']) {
+    for (const { sha } of classified.filter(commit => commit.level === level)) {
+      for (let page = 1; page <= 30; page += 1) {
+        const { files } = await request('/repos/' + fullName + '/commits/' + sha + '?per_page=100&page=' + page);
+        if (touchesCore(files, ignoredPaths)) return level;
+        if (files.length < 100) break;
+      }
+    }
+  }
+  return 'patch';
 }
 
 export function insertChangelogSection(existing, version, date, notes) {
@@ -1052,7 +1089,7 @@ export async function prepareReleaseCommit(fullName, branch, headSha, nextVersio
     ? 'release: v' + nextVersion
     : 'chore(release): prepare v' + nextVersion;
   return ensureReleasePr(fullName, branch, headSha, nextVersion, publicNotes, commitMessage, changes => {
-    const body = 'Prepared automatically from Conventional Commits since ' + baseLabel + '.\n\n' +
+    const body = 'Prepared automatically from changes since ' + baseLabel + '.\n\n' +
       'Co-authored-by: ' + VERSION_NAME + ' <' + VERSION_EMAIL + '>\n' +
       'Signed-off-by: ' + VERSION_NAME + ' <' + VERSION_EMAIL + '>';
     return createCommit(fullName, RELEASE_BRANCH, headSha, changes, commitMessage + '\n\n' + body, api, { force: true, create: true });
@@ -1115,9 +1152,7 @@ async function reconcileRepository(repoName, rule) {
       // the failed prepare may require a higher bump, and reusing the old
       // version would ship them under the wrong SemVer level.
       let targetVersion = version;
-      const reprepareLevel = highestReleaseLevel(commits
-        .filter(commit => classifyConventionalCommit(commit.commit?.message))
-        .map(commit => ({ message: commit.commit.message })));
+      const reprepareLevel = await releaseLevelForChanges(fullName, comparison, rule);
       if (reprepareLevel) {
         const currentVersion = latestTag ? latestTag.replace(/^v/, '') : rule.initialVersion;
         const candidate = bumpSemver(currentVersion, reprepareLevel);
@@ -1151,8 +1186,7 @@ async function reconcileRepository(repoName, rule) {
     return;
   }
 
-  const conventional = commits.filter(commit => classifyConventionalCommit(commit.commit?.message));
-  const level = highestReleaseLevel(conventional.map(commit => ({ message: commit.commit.message })));
+  const level = await releaseLevelForChanges(fullName, comparison, rule);
   if (!level) return;
 
   const currentVersion = latestTag ? latestTag.replace(/^v/, '') : rule.initialVersion;
