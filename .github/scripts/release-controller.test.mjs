@@ -547,6 +547,37 @@ test('non-core changes do not release even if titled as a feature', async () => 
   assert.equal(request.mock.callCount(), 0);
 });
 
+test('git-account-switcher v1.0.1 package metadata sync does not trigger a release', async () => {
+  const repository = 'ThanhNguyxnOrg/git-account-switcher';
+  const comparison = {
+    files: [
+      { filename: 'Formula/gswitch.rb', status: 'modified' },
+      { filename: 'bucket/gswitch.json', status: 'modified' }
+    ],
+    commits: [
+      { commit: { message: 'Merge pull request #7 from ThanhNguyxnOrg/thanhnguyxnagent/release' } },
+      { commit: { message: 'chore: gswitch v1.0.1' } },
+      { commit: { message: 'chore: gswitch v1.0.1' } }
+    ]
+  };
+  const request = test.mock.fn();
+  assert.equal(await releaseLevelForChanges(repository, comparison, {}, request), null);
+  assert.equal(await releaseLevelForChanges(repository, {
+    files: [...comparison.files, { filename: 'bin/git-account-switcher', status: 'modified' }],
+    commits: [...comparison.commits, { commit: { message: 'chore: improve account switching' } }]
+  }, {}, request), 'patch');
+  assert.equal(await releaseLevelForChanges(repository, comparison, { ignoredPaths: ['bucket/**'] }, request), 'patch');
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test('Scoop and WinGet manifest paths are ignored by default', async () => {
+  const comparison = {
+    files: ['scoop/gswitch.json', 'winget/gswitch.yaml', 'winget/gswitch/gswitch.installer.yml'].map(filename => ({ filename })),
+    commits: [{ commit: { message: 'chore: sync published package metadata' } }]
+  };
+  assert.equal(await releaseLevelForChanges('org/project', comparison, {}), null);
+});
+
 test('only core conventional changes can raise the patch bump', async () => {
   const comparison = {
     files: [{ filename: 'src/server.js' }, { filename: 'docs/guide.html' }],

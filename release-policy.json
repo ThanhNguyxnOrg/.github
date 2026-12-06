@@ -10,7 +10,12 @@
     "**/LICENSE",
     "**/LICENSE.*",
     "**/screenshots/**",
-    "assets/demo/**"
+    "assets/demo/**",
+    "Formula/**",
+    "bucket/**",
+    "scoop/**/*.json",
+    "winget/**/*.yaml",
+    "winget/**/*.yml"
   ],
   "conventionalCommitPolicy": {
     "breaking": "major",
