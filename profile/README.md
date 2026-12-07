@@ -119,12 +119,12 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
+| [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | <a href="https://github.com/ThanhNguyxnOrg/Locsight/releases/tag/v2.2.5"><img src="https://img.shields.io/badge/v2.2.5-6366F1?style=flat-square&logo=github" alt="v2.2.5" /></a> | 2026-12-07 |
+| [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) | <a href="https://github.com/ThanhNguyxnOrg/WriteCanvas/releases/tag/v1.3.4"><img src="https://img.shields.io/badge/v1.3.4-6366F1?style=flat-square&logo=github" alt="v1.3.4" /></a> | 2026-12-07 |
+| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.3"><img src="https://img.shields.io/badge/v0.4.3-6366F1?style=flat-square&logo=github" alt="v0.4.3" /></a> | 2026-12-07 |
+| [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/v0.2.1-6366F1?style=flat-square&logo=github" alt="v0.2.1" /></a> | 2026-12-07 |
+| [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) | <a href="https://github.com/ThanhNguyxnOrg/judgeloom-core/releases/tag/v0.1.4"><img src="https://img.shields.io/badge/v0.1.4-6366F1?style=flat-square&logo=github" alt="v0.1.4" /></a> | 2026-12-07 |
 | [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | <a href="https://github.com/ThanhNguyxnOrg/cp-sync/releases/tag/v1.9.6"><img src="https://img.shields.io/badge/v1.9.6-6366F1?style=flat-square&logo=github" alt="v1.9.6" /></a> | 2026-12-06 |
-| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.2"><img src="https://img.shields.io/badge/v0.4.2-6366F1?style=flat-square&logo=github" alt="v0.4.2" /></a> | 2026-12-06 |
-| [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/v0.2.0-6366F1?style=flat-square&logo=github" alt="v0.2.0" /></a> | 2026-12-06 |
-| [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) | <a href="https://github.com/ThanhNguyxnOrg/ClipForge/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/v0.3.0-6366F1?style=flat-square&logo=github" alt="v0.3.0" /></a> | 2026-12-06 |
-| [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | <a href="https://github.com/ThanhNguyxnOrg/git-account-switcher/releases/tag/v1.0.1"><img src="https://img.shields.io/badge/v1.0.1-6366F1?style=flat-square&logo=github" alt="v1.0.1" /></a> | 2026-12-05 |
-| [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | <a href="https://github.com/ThanhNguyxnOrg/Pixelcraft/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/v0.3.0-6366F1?style=flat-square&logo=github" alt="v0.3.0" /></a> | 2026-11-28 |
 <!-- AUTO-RELEASES-END -->
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
