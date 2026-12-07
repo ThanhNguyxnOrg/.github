@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
-import { createCommit, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
+import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
 
 test('routine dependency releases batch from the oldest verified merge and fail open to manual release on uncertainty', async () => {
   const fullName = 'org/project';
@@ -950,3 +950,11 @@ test('legacy untagged drafts are reused only when name and target SHA identify t
   assert.equal(selectOrphanDraftForTag(releases, 'v1.1.1', 'not-a-sha', 'WriteCanvas v1.1.1'), null);
   assert.equal(selectOrphanDraftForTag(releases, 'v1.1.1', targetSha, 'Wrong name'), null);
 });
+
+test('release PR preparation proceeds on success or pending HEAD CI while blocking failure and missing', () => {
+  assert.equal(shouldPrepareFromHeadCheck('success'), true);
+  assert.equal(shouldPrepareFromHeadCheck('pending'), true);
+  assert.equal(shouldPrepareFromHeadCheck('failure'), false);
+  assert.equal(shouldPrepareFromHeadCheck('missing'), false);
+});
+

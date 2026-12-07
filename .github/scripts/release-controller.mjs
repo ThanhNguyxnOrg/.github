@@ -1098,6 +1098,10 @@ export async function prepareReleaseCommit(fullName, branch, headSha, nextVersio
 }
 
 
+export function shouldPrepareFromHeadCheck(state) {
+  return state === 'success' || state === 'pending';
+}
+
 export async function shouldReprepareRelease(preparedState, preparedSha, headSha, checkHead) {
   return ['failure', 'missing'].includes(preparedState) && preparedSha !== headSha &&
     (await checkHead()) === 'success';
@@ -1257,7 +1261,7 @@ async function reconcileRepository(repoName, rule) {
   const checkResult = rule.requireSuccessfulChecks
     ? await checkState(fullName, headSha, repoName, changedFiles, headSha, branch)
     : { state: 'success' };
-  if (checkResult.state !== 'success') {
+  if (!shouldPrepareFromHeadCheck(checkResult.state)) {
     console.log('[release-wait]', fullName, 'HEAD ' + headSha + ' — CI state is ' + checkResult.state);
     return;
   }

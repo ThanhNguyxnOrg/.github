@@ -74,3 +74,24 @@ test('only successful configured builds of a version tag wake publication', asyn
     assert.equal(await releaseEventRepository('workflow_run', workflowEvent({ ...releaseRun, ...overrides }), notCalled), '');
   }
 });
+
+test('successful base-branch CI after a normal merged PR wakes reconciliation to prepare a release PR', async () => {
+  const featurePr = {
+    merged: true,
+    merged_at: '2026-12-07T12:45:05Z',
+    merge_commit_sha: mergeSha,
+    head: { ref: 'feat/new-tooling', repo, sha: prepareSha },
+    base: { ref: 'main', repo }
+  };
+  const baseRun = workflowEvent({ head_sha: mergeSha, head_branch: 'main', event: 'push' });
+  assert.equal(await releaseEventRepository('workflow_run', baseRun, async () => [featurePr]), 'MobiTether');
+  assert.equal(
+    await releaseEventRepository('workflow_run', baseRun, async () => [{ ...featurePr, base: { ref: 'staging', repo } }]),
+    ''
+  );
+  assert.equal(
+    await releaseEventRepository('workflow_run', workflowEvent({ head_sha: prepareSha, head_branch: RELEASE_BRANCH, event: 'pull_request' }), async () => [featurePr]),
+    ''
+  );
+});
+
