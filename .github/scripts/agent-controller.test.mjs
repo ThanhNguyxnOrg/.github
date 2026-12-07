@@ -1140,3 +1140,103 @@ test('processPullRequest disables native Auto-merge for a review hold when merge
     else process.env.GH_TOKEN = originalToken;
   }
 });
+
+test('processPullRequest routes low-risk non-auto-merge PRs to human review instead of leaving them unassigned', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = 'test-agent-token';
+  const requests = [];
+  const headSha = 'f'.repeat(40);
+  const pullRequest = {
+    number: 56,
+    node_id: 'PR_kwDOPixelcraft56',
+    state: 'open',
+    draft: false,
+    title: 'feat(website): upgrade showcase hero and gallery',
+    body: 'Low-risk website update.',
+    user: { login: 'ThanhNguyxn07' },
+    assignees: [],
+    requested_reviewers: [],
+    requested_teams: [],
+    labels: [{ name: 'enhancement' }, { name: 'frontend' }],
+    head: {
+      sha: headSha,
+      ref: 'feat/website-upgrade',
+      repo: { full_name: 'ThanhNguyxnOrg/Pixelcraft' }
+    },
+    base: {
+      ref: 'main',
+      repo: { full_name: 'ThanhNguyxnOrg/Pixelcraft' }
+    },
+    mergeable: true,
+    mergeable_state: 'clean',
+    auto_merge: null
+  };
+
+  globalThis.fetch = async (url, options = {}) => {
+    const parsedUrl = new URL(url);
+    const requestPath = parsedUrl.pathname;
+    const requestBody = options.body ? JSON.parse(options.body) : null;
+    requests.push({ path: requestPath, method: options.method || 'GET', body: requestBody });
+
+    if (requestPath.endsWith('/pulls/56/files')) {
+      return new Response(JSON.stringify([
+        { filename: 'website/src/components/Hero.tsx', status: 'modified' }
+      ]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (requestPath.endsWith('/pulls/56')) {
+      return new Response(JSON.stringify(pullRequest), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (requestPath.endsWith('/check-runs')) {
+      return new Response(JSON.stringify({
+        check_runs: [
+          { name: 'skills (18)', status: 'completed', conclusion: 'success' },
+          { name: 'skills (24)', status: 'completed', conclusion: 'success' }
+        ]
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (requestPath === '/graphql') {
+      return new Response(JSON.stringify({
+        data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } }
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify([]), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    await processPullRequest(
+      { name: 'Pixelcraft', full_name: 'ThanhNguyxnOrg/Pixelcraft', default_branch: 'main' },
+      pullRequest
+    );
+
+    assert.equal(
+      requests.some(r => r.method === 'POST' && r.path.endsWith('/issues/56/labels') && r.body?.labels?.includes('needs-review')),
+      true,
+      'non-auto-merge PR must receive needs-review'
+    );
+    assert.equal(
+      requests.some(r => r.method === 'DELETE' && r.path.endsWith('/labels/needs-review')),
+      false,
+      'non-auto-merge PR must not strip needs-review'
+    );
+    assert.deepEqual(
+      requests.filter(r => r.path.endsWith('/requested_reviewers')).map(({ method, body }) => ({ method, body })),
+      [{ method: 'POST', body: { team_reviewers: ['owner'] } }],
+      'non-auto-merge PR must request the owner team'
+    );
+    assert.deepEqual(
+      requests.filter(r => r.path.endsWith('/assignees')).map(({ method, body }) => ({ method, body })),
+      [{ method: 'POST', body: { assignees: ['RealThanhNguyxn', 'ThanhNguyxn07'] } }],
+      'non-auto-merge PR must assign human maintainers'
+    );
+    assert.equal(
+      requests.some(r => r.body?.query?.includes('enablePullRequestAutoMerge')),
+      false
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = originalToken;
+  }
+});
+
