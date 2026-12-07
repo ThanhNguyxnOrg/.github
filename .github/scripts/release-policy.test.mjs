@@ -19,6 +19,10 @@ test('automatic release profiles declare complete branch and version metadata', 
     assert.ok(['tag', 'commit'].includes(rule.mode), name + ' must declare a supported release mode');
     assert.ok(rule.initialVersion, name + ' must declare an initial version');
     assert.ok(rule.changelogPath, name + ' must declare a changelog path');
+    if (rule.dependencyReleaseBatchHours !== undefined) {
+      assert.ok(Number.isInteger(rule.dependencyReleaseBatchHours) && rule.dependencyReleaseBatchHours >= 1 &&
+        rule.dependencyReleaseBatchHours <= 168, name + ' must declare a bounded maintenance batching window');
+    }
     if (rule.releaseWorkflowName) {
       assert.ok(Array.isArray(rule.requiredAssets) && rule.requiredAssets.length > 0,
         name + ' must declare required release assets when it has a build workflow');

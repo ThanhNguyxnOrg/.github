@@ -86,7 +86,7 @@ function textForRiskSignals(value) {
     .replace(/&nbsp;/gi, ' ');
 }
 
-function hasSecuritySignal(value) {
+export function hasSecuritySignal(value) {
   const text = textForRiskSignals(value);
   return /\b(?:security[\s-]+(?:fix|advisory|patch|vulnerabilit(?:y|ies)|issue)|vulnerabilit(?:y|ies)|CVE-\d{4}-\d+|GHSA-[\w-]+|remote code execution|privilege escalation|authentication bypass|exploit(?:s|ed|ation)?)\b/i.test(text);
 }
@@ -438,9 +438,19 @@ export function assessPullRequestRisk(pullRequest, changedFiles = [], repository
   };
 }
 
-export function requiredCheckReviewReason(state) {
+export function requiredCheckReviewReason(state, pullRequest = {}, now = Date.now()) {
   if (state === 'failure') return 'required-checks-failure';
-  if (state === 'missing') return 'required-checks-missing';
+  if (state === 'missing') {
+    // Use GitHub's immutable creation time, not updated_at (our own labels
+    // and comments would extend the deadline indefinitely). Only a new PR
+    // can receive this grace; unknown timestamps and old PRs fail closed.
+    const minutes = config.ciMissingGraceMinutes;
+    const created = Date.parse(pullRequest.created_at || '');
+    const age = now - created;
+    if (Number.isInteger(minutes) && minutes > 0 && minutes <= 60 &&
+        Number.isFinite(age) && age >= 0 && age < minutes * 60_000) return null;
+    return 'required-checks-missing';
+  }
   if (state === 'unconfigured') return 'required-checks-unconfigured';
   if (state === 'not-applicable') return 'required-checks-not-applicable';
   return null;
@@ -631,12 +641,14 @@ export function evaluateCheckRollup(checkRuns = [], statuses = {}, requiredCheck
   return evaluateRequiredChecks(checkRuns, statuses, requiredChecks).state;
 }
 
-export function assessReviewFeedback(reviews = [], reviewThreads = []) {
-  // Only the latest submitted review from each reviewer is authoritative.
+export function assessReviewFeedback(reviews = [], reviewThreads = [], pullRequest = {}) {
+  // Informational comments and pending reviews must not erase an earlier veto
+  // or approval. Only the latest decision from each reviewer is authoritative.
   const latestByReviewer = new Map();
   for (const review of reviews) {
-    const login = String(review?.user?.login || '');
-    if (!login) continue;
+    const login = String(review?.user?.login || '').toLowerCase();
+    const state = String(review?.state || '').toUpperCase();
+    if (!login || !['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(state)) continue;
     const previous = latestByReviewer.get(login);
     const timestamp = Date.parse(review?.submitted_at || review?.submittedAt || '') || 0;
     const previousTimestamp = previous
@@ -651,14 +663,43 @@ export function assessReviewFeedback(reviews = [], reviewThreads = []) {
   const reasons = [];
   if (changesRequested) reasons.push('changes-requested');
   if (unresolvedThreads > 0) reasons.push('unresolved-review-threads');
+  const approvers = new Set((config.dependencyReviewApprovers || []).map(login => String(login).toLowerCase()));
+  const sha = String(pullRequest.head?.sha || '');
+  const author = String(pullRequest.user?.login || '').toLowerCase();
+  const ownerApprovedCurrentHead = /^[0-9a-f]{40}$/i.test(sha) &&
+    [...latestByReviewer.entries()].some(([login, review]) =>
+      login !== author && approvers.has(login) &&
+      ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(String(review.author_association || '').toUpperCase()) &&
+      String(review.state || '').toUpperCase() === 'APPROVED' &&
+      review.commit_id === sha && Number.isFinite(Date.parse(review.submitted_at || '')));
   return {
     requiresHumanReview: reasons.length > 0,
     reasons,
-    unresolvedThreads
+    unresolvedThreads,
+    ownerApprovedCurrentHead
   };
 }
 
-async function getReviewFeedback(fullName, number) {
+// An explicit, current-head owner approval can satisfy only the version-risk
+// hold on a same-repository Dependabot manifest-only major update. Security,
+// breaking, source changes, downgrades, unknown versions and other vetoes stay
+// outside this opt-in path.
+export function isReviewedMajorCandidate(pr, risk, reasons, policy, profile) {
+  const headRepo = String(pr.head?.repo?.full_name || '').toLowerCase();
+  const baseRepo = String(pr.base?.repo?.full_name || '').toLowerCase();
+  return policy?.autoMergeReviewedMajorDependencies === true &&
+    profile?.autoMergeDependabot === true && Array.isArray(profile.requiredChecks) &&
+    profile.requiredChecks.length > 0 &&
+    String(pr.user?.login || '').toLowerCase() === 'dependabot[bot]' &&
+    Boolean(headRepo && headRepo === baseRepo) &&
+    pr.base?.ref === profile.defaultBranch &&
+    risk.dependency?.versionRisk === 'major' &&
+    risk.dependency.reasons.length === 1 && risk.dependency.reasons[0] === 'version-risk-major' &&
+    reasons.includes('version-risk-major') &&
+    reasons.every(reason => ['major-update', 'version-risk-major'].includes(reason));
+}
+
+async function getReviewFeedback(fullName, number, pullRequest = {}) {
   const [owner, name] = fullName.split('/');
   if (!owner || !name) throw new Error('Invalid repository name for review lookup');
 
@@ -694,7 +735,7 @@ async function getReviewFeedback(fullName, number) {
     if (!after || page === 10) throw new Error('Review-thread pagination limit reached');
   }
 
-  return assessReviewFeedback(reviews, threads);
+  return assessReviewFeedback(reviews, threads, pullRequest);
 }
 
 function repositoryPolicy(repoName) {
@@ -1064,15 +1105,24 @@ export async function processPullRequest(repo, pr) {
     await removeLabel(fullName, pr.number, profile.reviewHoldLabel);
   }
 
-  const checkReviewReason = requiredCheckReviewReason(checkState);
+  const checkReviewReason = requiredCheckReviewReason(checkState, fresh);
   if (checkReviewReason) riskReasons.push(checkReviewReason);
 
   // Successful CI does not override an outstanding human or CodeRabbit review thread.
-  // Query review state only when no earlier risk signal already requires human review.
-  if (!riskReasons.length) {
+  // A narrowly scoped major update may also proceed after explicit owner approval.
+  let reviewedMajor = false;
+  const majorCandidate = isReviewedMajorCandidate(fresh, risk, riskReasons, policy, profile);
+  if (!riskReasons.length || majorCandidate) {
     try {
-      const reviewFeedback = await getReviewFeedback(fullName, pr.number);
+      const reviewFeedback = await getReviewFeedback(fullName, pr.number, fresh);
       if (reviewFeedback.requiresHumanReview) riskReasons.push(...reviewFeedback.reasons);
+      else if (majorCandidate && reviewFeedback.ownerApprovedCurrentHead) {
+        reviewedMajor = true;
+        riskReasons = riskReasons.filter(reason => !['major-update', 'version-risk-major'].includes(reason));
+        // Never leave an owner-approved major update in GitHub's native queue:
+        // its approval must be revalidated immediately before any merge.
+        await disablePullRequestAutoMerge(fullName, fresh);
+      }
     } catch (error) {
       // Fail closed rather than silently clearing a human-review hold when review state is unavailable.
       riskReasons.push('review-feedback-unavailable');
@@ -1102,7 +1152,7 @@ export async function processPullRequest(repo, pr) {
     ? (risk.dependency || analyzeDependencyUpdate(pr, paths))
     : null;
 
-  if (dependencyBot && !dependency.eligible) {
+  if (dependencyBot && !dependency.eligible && !reviewedMajor) {
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['needs-review']);
     await routeHumanReview(fullName, pr);
@@ -1168,6 +1218,73 @@ export async function processPullRequest(repo, pr) {
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['automerge-blocked']);
     console.warn('[auto-merge-blocked]', fullName + '#' + pr.number + ': no enabled merge method');
+    return;
+  }
+
+  if (reviewedMajor) {
+    // Do not queue a reviewed major upgrade: approval applies only to the exact
+    // head, and it must contain the current base. Recheck PR state, review,
+    // required CI and base immediately before an expected-head guarded merge.
+    const wait = async reason => {
+      await removeLabel(fullName, pr.number, 'automerge');
+      await addLabels(fullName, pr.number, ['automerge-pending']);
+      console.log('[reviewed-major-wait]', fullName + '#' + pr.number + ': ' + reason);
+    };
+    const hold = async (current, reason) => {
+      await removeLabel(fullName, pr.number, 'automerge-pending');
+      await addLabels(fullName, pr.number, ['needs-review']);
+      await routeHumanReview(fullName, current);
+      console.log('[reviewed-major-hold]', fullName + '#' + pr.number + ': ' + reason);
+    };
+    const current = await request('/repos/' + fullName + '/pulls/' + pr.number);
+    if (current.state !== 'open' || current.draft ||
+        current.head?.sha !== fresh.head?.sha || current.base?.ref !== fresh.base?.ref) {
+      await wait('PR changed; re-evaluate the current head');
+      return;
+    }
+    const currentRisk = assessPullRequestRisk(current, paths, policy);
+    const currentReasons = [...new Set([...currentRisk.reasons, ...getBlockingPullRequestLabels(current)])];
+    if (!isReviewedMajorCandidate(current, currentRisk, currentReasons, policy, profile)) {
+      await hold(current, 'risk or blocking labels changed');
+      return;
+    }
+    if (current.mergeable !== true || current.mergeable_state !== 'clean' ||
+        !/^[0-9a-f]{40}$/i.test(String(current.base?.sha || ''))) {
+      await wait('GitHub mergeability or base is not ready');
+      return;
+    }
+    const baseSha = current.base.sha;
+    const comparison = await request('/repos/' + fullName + '/compare/' + baseSha + '...' + current.head.sha);
+    if (comparison.status !== 'ahead' || comparison.merge_base_commit?.sha !== baseSha) {
+      await wait('update the dependency branch to the current base and re-review its new head');
+      return;
+    }
+    const feedback = await getReviewFeedback(fullName, pr.number, current);
+    if (feedback.requiresHumanReview || !feedback.ownerApprovedCurrentHead) {
+      await hold(current, 'current-head owner approval or clean review feedback is missing');
+      return;
+    }
+    const latestChecks = await getCheckState(fullName, current.head.sha, repoName, paths);
+    await syncCheckLabels(fullName, pr.number, latestChecks);
+    if (latestChecks !== 'success') {
+      if (requiredCheckReviewReason(latestChecks, current)) await hold(current, 'required CI is ' + latestChecks);
+      else await wait('required CI is ' + latestChecks);
+      return;
+    }
+    const baseRef = await request('/repos/' + fullName + '/git/ref/heads/' + encodeURIComponent(current.base.ref));
+    if (baseRef.object?.sha !== baseSha) {
+      await wait('base moved during validation');
+      return;
+    }
+    try {
+      const merged = await mergePullRequestNow(fullName, current, mergeMethod);
+      if (!merged?.merged) throw new Error('GitHub did not confirm reviewed major merge');
+      await removeLabel(fullName, pr.number, 'automerge-pending');
+      await removeLabel(fullName, pr.number, 'automerge');
+      console.log('[reviewed-major-merged]', fullName + '#' + pr.number + ': owner-approved head; merge=' + merged.sha);
+    } catch (error) {
+      await wait('GitHub did not merge: ' + error.message);
+    }
     return;
   }
 

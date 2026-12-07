@@ -3,7 +3,56 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
-import { createCommit, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, RELEASE_BRANCH } from './release-controller.mjs';
+import { createCommit, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
+
+test('routine dependency releases batch from the oldest verified merge and fail open to manual release on uncertainty', async () => {
+  const fullName = 'org/project';
+  const repo = { full_name: fullName };
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const sha = 'a'.repeat(40);
+  const files = [{ filename: 'Cargo.lock', status: 'modified' }];
+  const commit = { sha, commit: { message: 'chore(deps): bump toml (#42)' } };
+  const comparison = { total_commits: 1, commits: [commit], files };
+  const rule = { dependencyReleaseBatchHours: 48 };
+  const pr = {
+    title: 'Bump toml from 1.2.2 to 1.2.3', body: '',
+    merged: true, merge_commit_sha: sha, merged_at: new Date(now - 3600_000).toISOString(),
+    user: { login: 'dependabot[bot]' }, merged_by: { login: 'thanhnguyxnagent[bot]' },
+    head: { repo }, base: { repo, ref: 'main' }, labels: []
+  };
+  const request = (overrides = {}) => async url => {
+    if (url.includes('/pulls?')) return overrides.open ?? [];
+    if (url.endsWith('/files?per_page=100')) return overrides.files ?? files;
+    if (url.endsWith('/pulls/42')) return { ...pr, ...overrides.pr };
+    if (url.endsWith('/pulls/43')) return { ...pr, ...overrides.second };
+    throw new Error('unexpected URL: ' + url);
+  };
+  const defer = (c = comparison, p = rule, api = request(), timestamp = now) =>
+    shouldDeferDependencyRelease(fullName, 'main', c, p, api, timestamp);
+  assert.equal(await defer(), true);
+  assert.equal(await defer(comparison, {}), false);
+  assert.equal(await defer(comparison, rule, request(), now + 47 * 3600_000), false);
+  assert.equal(await defer({ ...comparison, files: [{ filename: 'src/main.rs', status: 'modified' }] }), false);
+  assert.equal(await defer({ ...comparison, total_commits: 2 }), false);
+  assert.equal(await defer({ ...comparison, commits: [{ ...commit, commit: { message: 'fix: urgent bug (#42)' } }] }), false);
+  assert.equal(await defer(comparison, rule, request({ open: [{ number: 99 }] })), false);
+  assert.equal(await defer(comparison, rule, request({ files: [{ filename: 'src/lib.rs', status: 'modified' }] })), false);
+  for (const override of [
+    { merged_by: { login: 'some-user' } },
+    { merge_commit_sha: 'b'.repeat(40) },
+    { body: 'Security advisory CVE-2026-12345' },
+    { body: '<details>Breaking changes: removed API</details>' },
+    { title: 'Bump toml from 1.2.2 to 2.0.0' },
+    { merged_at: 'unknown' },
+    { labels: [{ name: 'security' }] }
+  ]) assert.equal(await defer(comparison, rule, request({ pr: override })), false, JSON.stringify(override));
+  const sha2 = 'b'.repeat(40);
+  const two = { ...comparison, total_commits: 2, commits: [commit,
+    { sha: sha2, commit: { message: 'chore(deps): bump another (#43)' } }] };
+  assert.equal(await defer(two, rule, request({ second: { merge_commit_sha: sha2, merged_at: new Date(now - 10 * 60_000).toISOString() } })), true);
+  assert.equal(await defer(two, rule, request({ pr: { merged_at: new Date(now - 49 * 3600_000).toISOString() },
+    second: { merge_commit_sha: sha2, merged_at: new Date(now - 10 * 60_000).toISOString() } })), false);
+});
 
 test('missing HEAD checks dispatch their configured workflows once per workflow', async () => {
   const requiredChecks = [

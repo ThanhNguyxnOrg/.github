@@ -76,10 +76,22 @@
     "cogmint": {
       "defaultBranch": "main",
       "requiredChecks": [
-        "verify / Typecheck",
-        "rust (ubuntu-latest)",
-        "rust (macos-latest)",
-        "rust (windows-latest)"
+        {
+          "name": "verify / Typecheck",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "rust (ubuntu-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "rust (macos-latest)",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "rust (windows-latest)",
+          "appSlug": "github-actions"
+        }
       ],
       "autoMerge": {
         "label": "pricing-sync",

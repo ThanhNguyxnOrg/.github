@@ -6,6 +6,7 @@ import {
   analyzeDependencyUpdate,
   assessPullRequestRisk,
   assessReviewFeedback,
+  isReviewedMajorCandidate,
   classifyVersionUpdate,
   requiredCheckReviewReason,
   isAutoMergeCheckReady,
@@ -502,6 +503,63 @@ test('required check failures, missing gates and non-applicable profiles route t
   assert.equal(requiredCheckReviewReason('not-applicable'), 'required-checks-not-applicable');
   assert.equal(requiredCheckReviewReason('pending'), null);
   assert.equal(requiredCheckReviewReason('success'), null);
+});
+
+test('new PRs get a bounded CI registration grace; never bypass failed or unconfigured checks', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const pr = age => ({ created_at: new Date(now - age * 60_000).toISOString(), updated_at: new Date(now).toISOString() });
+  assert.equal(requiredCheckReviewReason('missing', pr(0), now), null);
+  assert.equal(requiredCheckReviewReason('missing', pr(19), now), null);
+  assert.equal(requiredCheckReviewReason('missing', pr(20), now), 'required-checks-missing');
+  assert.equal(requiredCheckReviewReason('missing', pr(60), now), 'required-checks-missing');
+  assert.equal(requiredCheckReviewReason('missing', pr(-1), now), 'required-checks-missing');
+  assert.equal(requiredCheckReviewReason('missing', {}, now), 'required-checks-missing');
+  assert.equal(requiredCheckReviewReason('failure', pr(1), now), 'required-checks-failure');
+  assert.equal(requiredCheckReviewReason('unconfigured', pr(1), now), 'required-checks-unconfigured');
+  assert.equal(isAutoMergeCheckReady('missing'), false);
+});
+
+test('only a configured owner decision on the exact current head authorizes reviewed dependency updates', () => {
+  const sha = 'a'.repeat(40);
+  const pr = { head: { sha }, user: { login: 'dependabot[bot]' } };
+  const approval = { user: { login: 'RealThanhNguyxn' }, state: 'APPROVED', commit_id: sha,
+    author_association: 'OWNER', submitted_at: '2026-12-06T11:00:00Z' };
+  const later = { ...approval, state: 'COMMENTED', submitted_at: '2026-12-06T11:30:00Z' };
+  const veto = { ...approval, state: 'CHANGES_REQUESTED', submitted_at: '2026-12-06T11:20:00Z' };
+  assert.equal(assessReviewFeedback([approval, later], [], pr).ownerApprovedCurrentHead, true);
+  assert.equal(assessReviewFeedback([approval], [], { ...pr, head: { sha: 'b'.repeat(40) } }).ownerApprovedCurrentHead, false);
+  assert.equal(assessReviewFeedback([{ ...approval, user: { login: 'someone-else' } }], [], pr).ownerApprovedCurrentHead, false);
+  assert.equal(assessReviewFeedback([{ ...approval, author_association: 'NONE' }], [], pr).ownerApprovedCurrentHead, false);
+  assert.equal(assessReviewFeedback([approval, veto, later], [], pr).requiresHumanReview, true);
+  assert.equal(assessReviewFeedback([approval, veto, later], [], pr).ownerApprovedCurrentHead, false);
+  assert.equal(assessReviewFeedback([approval, { ...approval, state: 'DISMISSED', submitted_at: later.submitted_at }], [], pr).ownerApprovedCurrentHead, false);
+  assert.equal(assessReviewFeedback([approval], [{ isResolved: false }], pr).requiresHumanReview, true);
+});
+
+test('reviewed-major scope does not bypass security, source changes, unknown versions or manual vetoes', () => {
+  const repo = { full_name: 'ThanhNguyxnOrg/cogmint' };
+  const pr = { title: 'Bump base64 from 0.22.1 to 0.23.1', user: { login: 'dependabot[bot]' },
+    head: { repo }, base: { repo, ref: 'main' } };
+  const files = ['src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'];
+  const policy = { autoMergeReviewedMajorDependencies: true };
+  const profile = getRepositoryProfile('cogmint');
+  const risk = assessPullRequestRisk(pr, files);
+  assert.equal(isReviewedMajorCandidate(pr, risk, risk.reasons, policy, profile), true);
+  assert.equal(isReviewedMajorCandidate(pr, risk, risk.reasons, {}, profile), false);
+  assert.equal(isReviewedMajorCandidate(pr, risk, risk.reasons, policy, { ...profile, requiredChecks: [] }), false);
+  for (const veto of ['do-not-merge', 'security', 'breaking', 'ci-failed', 'merge-conflict', 'workflow-update']) {
+    assert.equal(isReviewedMajorCandidate(pr, risk, [...risk.reasons, veto], policy, profile), false, veto);
+  }
+  for (const changed of [
+    { pr: { ...pr, title: 'Update base64' }, files },
+    { pr: { ...pr, title: 'Bump base64 from 0.23.1 to 0.22.1' }, files },
+    { pr: { ...pr, body: 'Security update for CVE-2026-12345' }, files },
+    { pr, files: [...files, 'src-tauri/src/lib.rs'] },
+    { pr: { ...pr, head: { repo: { full_name: 'fork/cogmint' } } }, files }
+  ]) {
+    const assessed = assessPullRequestRisk(changed.pr, changed.files);
+    assert.equal(isReviewedMajorCandidate(changed.pr, assessed, assessed.reasons, policy, profile), false);
+  }
 });
 
 test('Auto-merge is not admitted until every required check is successful', () => {

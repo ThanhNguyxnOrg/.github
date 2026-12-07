@@ -275,7 +275,8 @@
         "COGMINT_{version}_x64.app.tar.gz",
         "COGMINT_{version}_x64.dmg",
         "COGMINT_{version}_x64_en-US.msi"
-      ]
+      ],
+      "dependencyReleaseBatchHours": 48
     },
     "lagvex": {
       "branch": "main",
