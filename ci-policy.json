@@ -48,7 +48,12 @@
         {
           "name": "website / Website Build",
           "paths": [
-            "site/**"
+            "site/**",
+            "apis/**",
+            "README.md",
+            "scripts/parse_readme.py",
+            ".github/workflows/website-ci.yml",
+            ".github/workflows/deploy-website.yml"
           ]
         }
       ],
