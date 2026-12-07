@@ -625,7 +625,7 @@ test('Cogmint permits only labeled, same-repo Agent pricing refresh PRs through 
   assert.ok(!isPolicyAutoMergeCandidate(pr, [...files, 'src-tauri/src/usage/pricing.rs'], profile));
   assert.deepEqual(profile.requiredChecks, [
     'verify / Typecheck', 'rust (ubuntu-latest)', 'rust (macos-latest)', 'rust (windows-latest)'
-  ]);
+  ].map(name => ({ name, appSlug: 'github-actions' })));
 });
 
 test('Conventional Commit breaking marker applies to every type and optional scope', () => {
