@@ -225,7 +225,14 @@ test('apidex-hub site dependency changes require the Website CI build', () => {
   const website = checks.find(check => typeof check === 'object' && check.name === 'website / Website Build');
   assert.deepEqual(website, {
     name: 'website / Website Build',
-    paths: ['site/**']
+    paths: [
+      'site/**',
+      'apis/**',
+      'README.md',
+      'scripts/parse_readme.py',
+      '.github/workflows/website-ci.yml',
+      '.github/workflows/deploy-website.yml'
+    ]
   });
 });
 
