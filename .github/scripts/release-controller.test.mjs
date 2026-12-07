@@ -141,7 +141,8 @@ test('only explicitly mapped release workflows opt into dispatch recovery', () =
     ['LayoutLingua', 'test (windows-latest) / Test (windows-latest)', 'test.yml'],
     ['LayoutLingua', 'test (macos-latest) / Test (macos-latest)', 'test.yml'],
     ['LayoutLingua', 'verify / Node (Ubuntu)', 'node.yml'],
-    ['Pixelcraft', 'skills', 'validate.yml'],
+    ['Pixelcraft', 'skills (18)', 'validate.yml'],
+    ['Pixelcraft', 'skills (24)', 'validate.yml'],
     ['cp-sync', 'archive', 'e2e.yml'],
     ['cp-sync', 'Published v1 / public Aizu archive', 'e2e.yml']
   ]);

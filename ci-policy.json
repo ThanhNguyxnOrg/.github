@@ -320,7 +320,12 @@
       "defaultBranch": "main",
       "requiredChecks": [
         {
-          "name": "skills",
+          "name": "skills (18)",
+          "workflow": "validate.yml",
+          "appSlug": "github-actions"
+        },
+        {
+          "name": "skills (24)",
           "workflow": "validate.yml",
           "appSlug": "github-actions"
         }
