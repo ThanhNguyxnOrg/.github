@@ -10,10 +10,14 @@ function sameRepo(repository, expected) {
   return repository?.full_name?.toLowerCase() === expected.toLowerCase();
 }
 
-function mergedRelease(pr, repository, branch) {
+function mergedToBranch(pr, repository, branch) {
   return Boolean(pr?.merged_at) &&
-    pr.head?.ref === RELEASE_BRANCH && sameRepo(pr.head.repo, repository) &&
     pr.base?.ref === branch && sameRepo(pr.base.repo, repository);
+}
+
+function mergedRelease(pr, repository, branch) {
+  return mergedToBranch(pr, repository, branch) &&
+    pr.head?.ref === RELEASE_BRANCH && sameRepo(pr.head.repo, repository);
 }
 
 export async function releaseEventRepository(eventName, event, request) {
@@ -59,8 +63,8 @@ export async function releaseEventRepository(eventName, event, request) {
   if (!isReleasePrCheck && !isBaseBranchCheck) return '';
 
   const pulls = await request(path + '/commits/' + run.head_sha + '/pulls');
-  return pulls.some(pr => mergedRelease(pr, repository, branch) &&
-    [pr.head.sha, pr.merge_commit_sha].includes(run.head_sha)) ? repoName : '';
+  return pulls.some(pr => (isBaseBranchCheck ? mergedToBranch(pr, repository, branch) : mergedRelease(pr, repository, branch)) &&
+    [pr.head?.sha, pr.merge_commit_sha].includes(run.head_sha)) ? repoName : '';
 }
 
 async function run() {
