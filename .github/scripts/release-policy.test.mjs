@@ -82,7 +82,8 @@ test('Pixelcraft bootstraps from a feature and versions its package and native m
   assert.equal(rule.releaseWorkflowName, 'Package and Publish Pixelcraft');
   assert.deepEqual(rule.requiredAssets, ['pixelcraft-skills.zip', 'pixelcraft-skills.tar.gz', 'SHA256SUMS.txt']);
   assert.deepEqual(getRepositoryProfile('Pixelcraft').requiredChecks, [
-    { name: 'skills', workflow: 'validate.yml', appSlug: 'github-actions' }
+    { name: 'skills (18)', workflow: 'validate.yml', appSlug: 'github-actions' },
+    { name: 'skills (24)', workflow: 'validate.yml', appSlug: 'github-actions' }
   ]);
   const level = highestReleaseLevel([{ message: 'feat(distribution): enroll Pixelcraft in managed publishing' }]);
   assert.equal(bumpSemver(rule.initialVersion, level), '0.1.0');
