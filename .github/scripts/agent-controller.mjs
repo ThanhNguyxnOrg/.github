@@ -1144,10 +1144,6 @@ export async function processPullRequest(repo, pr) {
     return;
   }
 
-  // Low-risk changes stay out of the human-review queue. CodeRabbit continues independently.
-  await removeLabel(fullName, pr.number, 'needs-review');
-  await removeLabel(fullName, pr.number, 'automerge-blocked');
-
   const dependency = dependencyBot
     ? (risk.dependency || analyzeDependencyUpdate(pr, paths))
     : null;
@@ -1169,13 +1165,13 @@ export async function processPullRequest(repo, pr) {
     return;
   }
 
-  await reconcileReviewRouting(fullName, pr, false);
-
   if (dependencyBot) {
     if (profile?.autoMergeDependabot !== true || !hasRequiredChecks) {
       await removeLabel(fullName, pr.number, 'automerge');
       await removeLabel(fullName, pr.number, 'automerge-pending');
-      console.log('[auto-merge-disabled]', fullName + '#' + pr.number + ': repository is not explicitly opted in with required checks');
+      await addLabels(fullName, pr.number, ['needs-review']);
+      await routeHumanReview(fullName, pr);
+      console.log('[human-review-required]', fullName + '#' + pr.number + ': repository is not explicitly opted in with required checks for Dependabot auto-merge');
       return;
     }
   } else if (!freshAutoMergeCandidate) {
@@ -1183,9 +1179,16 @@ export async function processPullRequest(repo, pr) {
     await disablePullRequestAutoMerge(fullName, fresh);
     await removeLabel(fullName, pr.number, optInLabel);
     await removeLabel(fullName, pr.number, 'automerge-pending');
-    console.log('[triaged]', fullName + '#' + pr.number + ': repository-specific auto-merge opt-in is no longer present on the latest PR state; native Auto-merge disabled');
+    await addLabels(fullName, pr.number, ['needs-review']);
+    await routeHumanReview(fullName, pr);
+    console.log('[human-review-required]', fullName + '#' + pr.number + ': non-auto-merge PR requires human review; native Auto-merge disabled');
     return;
   }
+
+  // Only PRs actually entering the guarded auto-merge path leave the human-review queue.
+  await removeLabel(fullName, pr.number, 'needs-review');
+  await removeLabel(fullName, pr.number, 'automerge-blocked');
+  await reconcileReviewRouting(fullName, pr, false);
 
   if (!isAutoMergeCheckReady(checkState)) {
     await addLabels(fullName, pr.number, ['automerge-pending']);
