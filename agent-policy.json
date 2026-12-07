@@ -165,6 +165,9 @@
         ".github/ai-instructions.md",
         "site/src/data/apis.json"
       ]
+    },
+    "cogmint": {
+      "autoMergeReviewedMajorDependencies": true
     }
   },
   "stalePolicy": {
@@ -191,6 +194,11 @@
     "activityTimestampToleranceMinutes": 5
   },
   "legacyReviewers": [
+    "RealThanhNguyxn",
+    "ThanhNguyxn07"
+  ],
+  "ciMissingGraceMinutes": 20,
+  "dependencyReviewApprovers": [
     "RealThanhNguyxn",
     "ThanhNguyxn07"
   ]

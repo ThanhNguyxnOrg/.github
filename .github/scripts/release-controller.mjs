@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { posix as path } from 'node:path';
 import { evaluateRequiredChecks, getRepositoryProfile, matchesPathPattern } from './check-policy.mjs';
+import { analyzeDependencyUpdate, hasSecuritySignal, isDependencyManifestPath } from './agent-controller.mjs';
 import { releaseBodyFromChangelog } from './release-changelog.mjs';
 import { parseSemver, compareVersions, classifyConventionalCommit, makeReleaseNotes, releaseIntent, notesSincePublishedRelease } from './release-notes.mjs';
 export { classifyConventionalCommit, makeReleaseNotes, releaseIntent } from './release-notes.mjs';
@@ -1102,6 +1103,57 @@ export async function shouldReprepareRelease(preparedState, preparedSha, headSha
     (await checkHead()) === 'success';
 }
 
+// Coalesce only proven routine dependency maintenance. Any source change,
+// ambiguous history, failed lookup, security/breaking signal, already-open
+// release PR, or expired window falls back to the normal manual release flow.
+// The window is anchored to the oldest GitHub merge timestamp, not the newest
+// commit, so continuous updates cannot postpone a release indefinitely.
+export async function shouldDeferDependencyRelease(fullName, branch, comparison, rule, request = api, now = Date.now()) {
+  const hours = rule.dependencyReleaseBatchHours;
+  const commits = comparison?.commits;
+  const files = comparison?.files;
+  if (!Number.isInteger(hours) || hours < 1 || hours > 168 ||
+      !Array.isArray(commits) || commits.length < 1 || commits.length > 20 ||
+      comparison.total_commits !== commits.length ||
+      !Array.isArray(files) || files.length < 1 || files.length >= 300 ||
+      !files.every(file => file.status === 'modified' && !file.previous_filename &&
+        isDependencyManifestPath(file.filename))) return false;
+  try {
+    const open = await request(releasePrQuery(fullName, branch, 'open'));
+    if (!Array.isArray(open) || open.length) return false;
+    const seen = new Set();
+    let firstMerged = now;
+    for (const commit of commits) {
+      const subject = String(commit.commit?.message || '').split('\n')[0];
+      const match = subject.match(/^(?:chore|build)\(deps(?:-[^)]+)?\): .+ \(#([1-9]\d*)\)$/i);
+      if (!match || !/^[0-9a-f]{40}$/i.test(String(commit.sha || '')) || seen.has(match[1])) return false;
+      seen.add(match[1]);
+      const pr = await request('/repos/' + fullName + '/pulls/' + match[1]);
+      const text = String(pr.title || '') + '\n' + String(pr.body || '');
+      const labels = (pr.labels || []).map(label => String(label.name || '').toLowerCase());
+      if (pr.merged !== true || pr.merge_commit_sha !== commit.sha ||
+          String(pr.user?.login || '').toLowerCase() !== 'dependabot[bot]' ||
+          String(pr.merged_by?.login || '').toLowerCase() !== 'thanhnguyxnagent[bot]' ||
+          String(pr.head?.repo?.full_name || '').toLowerCase() !== fullName.toLowerCase() ||
+          String(pr.base?.repo?.full_name || '').toLowerCase() !== fullName.toLowerCase() ||
+          pr.base?.ref !== branch ||
+          labels.some(label => ['security', 'breaking', 'breaking-change', 'major-update', 'do-not-merge'].includes(label)) ||
+          hasSecuritySignal(text) || /\b(?:breaking(?:\s+changes?)?|backward[- ]incompatible)\b/i.test(text)) return false;
+      const changed = await request('/repos/' + fullName + '/pulls/' + match[1] + '/files?per_page=100');
+      if (!Array.isArray(changed) || !changed.length || changed.length >= 100 ||
+          !changed.every(file => file.status === 'modified' && !file.previous_filename && isDependencyManifestPath(file.filename)) ||
+          !analyzeDependencyUpdate(pr, changed.map(file => file.filename)).eligible) return false;
+      const merged = Date.parse(pr.merged_at || '');
+      if (!Number.isFinite(merged) || merged > now) return false;
+      firstMerged = Math.min(firstMerged, merged);
+    }
+    return now - firstMerged < hours * 3_600_000;
+  } catch (error) {
+    console.warn('[dependency-release-batch]', fullName, 'cannot prove routine maintenance; keeping normal release flow:', error.message);
+    return false;
+  }
+}
+
 async function reconcileRepository(repoName, rule) {
   const fullName = ORG + '/' + repoName;
   const repo = await api('/repos/' + fullName);
@@ -1188,6 +1240,11 @@ async function reconcileRepository(repoName, rule) {
 
   const level = await releaseLevelForChanges(fullName, comparison, rule);
   if (!level) return;
+  if (level === 'patch' && latestTag && base === latestTag &&
+      await shouldDeferDependencyRelease(fullName, branch, comparison, rule)) {
+    console.log('[dependency-release-batch]', fullName, 'routine dependency-only changes are within the batching window');
+    return;
+  }
 
   const currentVersion = latestTag ? latestTag.replace(/^v/, '') : rule.initialVersion;
   const nextVersion = bumpSemver(currentVersion, level);
