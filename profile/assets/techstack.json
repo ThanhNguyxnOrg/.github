@@ -101,17 +101,6 @@
           "filter": null
         },
         {
-          "id": "html5",
-          "name": "HTML5",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg",
-          "docsUrl": "https://html.spec.whatwg.org/",
-          "repos": [
-            "ForgeHelm",
-            "Pixelcraft"
-          ],
-          "filter": null
-        },
-        {
           "id": "gnubash",
           "name": "Bash",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg",
@@ -128,6 +117,16 @@
           "docsUrl": "https://isocpp.org/",
           "repos": [
             "ClipForge"
+          ],
+          "filter": null
+        },
+        {
+          "id": "html5",
+          "name": "HTML5",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg",
+          "docsUrl": "https://html.spec.whatwg.org/",
+          "repos": [
+            "ForgeHelm"
           ],
           "filter": null
         },

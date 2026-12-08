@@ -10,7 +10,7 @@ The stack reflects what the organization actually ships. Everything below update
 ## By the numbers (live)
 
 - Repositories tracked: 26
-- TypeScript: 8 · Python: 6 · JavaScript: 5 · Rust: 3 · C++: 1 · Go: 1 · HTML: 1 · PowerShell: 1
+- TypeScript: 8 · JavaScript: 6 · Python: 6 · Rust: 3 · C++: 1 · Go: 1 · PowerShell: 1
 - Top topics: developer-tools, typescript, react, vite, python
 <!-- AUTO-STACK-END -->
 
@@ -29,9 +29,9 @@ The stack reflects what the organization actually ships. Everything below update
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/css3.svg" width="40" height="40" alt="CSS" /> | CSS | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/rust.svg" width="40" height="40" alt="Rust" /> | Rust | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg" width="40" height="40" alt="Go" /> | Go | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg" width="40" height="40" alt="HTML5" /> | HTML5 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg" width="40" height="40" alt="Bash" /> | Bash | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg" width="40" height="40" alt="C++" /> | C++ | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg" width="40" height="40" alt="HTML5" /> | HTML5 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg" width="40" height="40" alt="LaTeX" /> | LaTeX | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
 
 ### Frontend
