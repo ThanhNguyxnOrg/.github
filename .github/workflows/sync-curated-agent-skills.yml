@@ -1,0 +1,120 @@
+name: Sync curated Agent Skills
+
+on:
+  workflow_call:
+    inputs:
+      target_branch:
+        description: Branch that receives reviewed upstream-sync pull requests.
+        required: false
+        type: string
+        default: main
+    secrets:
+      BOT_PRIVATE_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curated-agent-skills-sync-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository_owner == 'ThanhNguyxnOrg'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Create a repository-scoped Agent sync token
+        id: agent
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Initialize SHA-256 Git object format for the calling repository
+        run: git -c init.defaultObjectFormat=sha256 init "$GITHUB_WORKSPACE"
+
+      - name: Checkout the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          token: ${{ steps.agent.outputs.token }}
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+
+      - name: Configure Agent Git identity
+        uses: ThanhNguyxnOrg/.github/.github/actions/agent-git-identity@agent-v1
+
+      - name: Prepare or refresh the automation branch
+        env:
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+          SYNC_BRANCH: automation/sync-upstream-skills
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/heads/${TARGET_BRANCH}:refs/remotes/origin/${TARGET_BRANCH}"
+          if git ls-remote --exit-code --heads origin "${SYNC_BRANCH}" >/dev/null 2>&1; then
+            git fetch origin "refs/heads/${SYNC_BRANCH}:refs/remotes/origin/${SYNC_BRANCH}"
+            git checkout -B "${SYNC_BRANCH}" "origin/${SYNC_BRANCH}"
+            git merge --no-edit "origin/${TARGET_BRANCH}"
+          else
+            git checkout -B "${SYNC_BRANCH}" "origin/${TARGET_BRANCH}"
+          fi
+
+      - name: Test the caller's sync and catalog validators
+        run: |
+          ruby scripts/test-sync-upstream-skills.rb
+          ruby scripts/validate-catalog.rb
+
+      - name: Sync only registered upstream skills
+        run: ruby scripts/sync-upstream-skills.rb
+
+      - name: Validate the synced catalog
+        run: ruby scripts/validate-catalog.rb
+
+      - name: Commit and open or update the sync pull request
+        env:
+          GH_TOKEN: ${{ steps.agent.outputs.token }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+          SYNC_BRANCH: automation/sync-upstream-skills
+        run: |
+          set -euo pipefail
+          git add -- skills registry licenses/upstream CHANGELOG.md
+          if ! git diff --cached --quiet; then
+            git diff --cached --check
+            git commit -m "chore(skills): sync selected upstream revisions"
+            git push origin "${SYNC_BRANCH}"
+          fi
+
+          if git diff --quiet "origin/${TARGET_BRANCH}...HEAD" --; then
+            echo "No selected upstream skill or license changes."
+            {
+              echo "### Upstream skill sync"
+              echo "No changes were found in the skills explicitly selected by registry/skills.yml."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          cat > "$RUNNER_TEMP/skill-sync-pr.md" <<'EOF'
+          ## Summary
+
+          Updates only the skills explicitly selected in `registry/skills.yml` from their upstream repositories' default branches.
+
+          - Preserves the curated allowlist; no repository-wide skill discovery or automatic additions.
+          - Records the exact upstream commit for each changed skill.
+          - Verifies pinned upstream license text before copying; a license change fails closed for human review.
+          - Includes required files from each selected skill directory and runs catalog validation.
+
+          This PR is intentionally not auto-merged. Review upstream diffs and behavior before merging.
+          EOF
+
+          existing_pr="$(gh pr list --state open --head "${GITHUB_REPOSITORY_OWNER}:${SYNC_BRANCH}" --json number --jq '.[0].number // empty')"
+          if [[ -n "${existing_pr}" ]]; then
+            gh pr edit "${existing_pr}" --title "chore(skills): sync selected upstream skills" --body-file "$RUNNER_TEMP/skill-sync-pr.md"
+            echo "Updated existing upstream sync PR #${existing_pr}."
+          else
+            gh pr create --base "${TARGET_BRANCH}" --head "${SYNC_BRANCH}" --title "chore(skills): sync selected upstream skills" --body-file "$RUNNER_TEMP/skill-sync-pr.md"
+          fi

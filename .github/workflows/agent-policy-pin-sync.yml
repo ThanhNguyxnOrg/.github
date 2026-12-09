@@ -36,6 +36,7 @@ on:
       - 'ci-policy.json'
       - 'release-policy.json'
       - '.github/workflows/agent-pr-worker.yml'
+      - '.github/workflows/sync-curated-agent-skills.yml'
       - '.github/workflows/agent-pr-worker-relay.yml'
       - '.github/workflows/release-event-relay.yml'
       - '.github/templates/agent-pr-worker.yml'
@@ -72,7 +73,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run central policy regression tests
-        run: node --test .github/scripts/agent-controller.test.mjs .github/scripts/agent-onboard.test.mjs .github/scripts/check-policy.test.mjs .github/scripts/stale-controller.test.mjs .github/scripts/release-assets.test.mjs .github/scripts/release-assets-publish.test.mjs .github/scripts/release-notes.test.mjs .github/scripts/release-event.test.mjs .github/scripts/release-controller.test.mjs .github/scripts/release-policy.test.mjs
+        run: node --test .github/scripts/agent-skills-sync-contract.test.mjs .github/scripts/agent-controller.test.mjs .github/scripts/agent-onboard.test.mjs .github/scripts/check-policy.test.mjs .github/scripts/stale-controller.test.mjs .github/scripts/release-assets.test.mjs .github/scripts/release-assets-publish.test.mjs .github/scripts/release-notes.test.mjs .github/scripts/release-event.test.mjs .github/scripts/release-controller.test.mjs .github/scripts/release-policy.test.mjs
 
       - name: Promote agent-v1 tag to HEAD
         env:
