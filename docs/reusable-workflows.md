@@ -185,3 +185,26 @@ Keep a custom workflow where the project has special release mechanics, such as 
 3. For automatic releases, add the version files, changelog path, release workflow name, and exact required asset names centrally.
 4. Use the shared token and Git identity actions for every automated write.
 5. Validate the first CI run, release draft, artifact manifest, and final publication before enabling any automatic merge policy.
+
+### Curated Agent Skills synchronization
+
+The Agent Skills repository uses a thin scheduled caller and the central `sync-curated-agent-skills.yml@agent-v1` reusable workflow. The caller owns only its schedule, manual dispatch, and registry-change triggers; the central workflow owns the GitHub App token, Agent Git identity, branch/PR lifecycle, and execution contract.
+
+```yaml
+name: Sync selected upstream Agent Skills
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+jobs:
+  sync:
+    permissions:
+      contents: read
+    uses: ThanhNguyxnOrg/.github/.github/workflows/sync-curated-agent-skills.yml@agent-v1
+    with:
+      target_branch: main
+    secrets:
+      BOT_PRIVATE_KEY: ${{ secrets.BOT_PRIVATE_KEY }}
+```
+
+The caller repository's registry remains the only skill allowlist. The reusable workflow creates a repository-scoped App token with `contents: write` and `pull-requests: write`, updates an automation branch, and opens or refreshes a PR. It never writes to the target branch or auto-merges. Upstream license changes must fail closed in the caller's sync script rather than being silently accepted.
