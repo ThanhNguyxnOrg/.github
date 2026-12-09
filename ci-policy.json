@@ -386,6 +386,10 @@
           "appSlug": "github-actions"
         }
       ]
+    },
+    "agent-skills": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
