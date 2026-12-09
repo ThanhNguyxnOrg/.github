@@ -52,9 +52,9 @@ jobs:
           SYNC_BRANCH: automation/sync-upstream-skills
         run: |
           set -euo pipefail
-          git fetch origin "${TARGET_BRANCH}"
+          git fetch origin "refs/heads/${TARGET_BRANCH}:refs/remotes/origin/${TARGET_BRANCH}"
           if git ls-remote --exit-code --heads origin "${SYNC_BRANCH}" >/dev/null 2>&1; then
-            git fetch origin "${SYNC_BRANCH}"
+            git fetch origin "refs/heads/${SYNC_BRANCH}:refs/remotes/origin/${SYNC_BRANCH}"
             git checkout -B "${SYNC_BRANCH}" "origin/${SYNC_BRANCH}"
             git merge --no-edit "origin/${TARGET_BRANCH}"
           else
@@ -80,7 +80,13 @@ jobs:
         run: |
           set -euo pipefail
           git add -- skills registry licenses/upstream CHANGELOG.md
-          if git diff --cached --quiet; then
+          if ! git diff --cached --quiet; then
+            git diff --cached --check
+            git commit -m "chore(skills): sync selected upstream revisions"
+            git push origin "${SYNC_BRANCH}"
+          fi
+
+          if git diff --quiet "origin/${TARGET_BRANCH}...HEAD" --; then
             echo "No selected upstream skill or license changes."
             {
               echo "### Upstream skill sync"
@@ -88,10 +94,6 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-
-          git diff --cached --check
-          git commit -m "chore(skills): sync selected upstream revisions"
-          git push origin "${SYNC_BRANCH}"
 
           cat > "$RUNNER_TEMP/skill-sync-pr.md" <<'EOF'
           ## Summary
