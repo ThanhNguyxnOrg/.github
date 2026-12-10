@@ -4,6 +4,8 @@ import { getRepositoryProfile } from './check-policy.mjs';
 import {
   classifyPullRequestLabels,
   analyzeDependencyUpdate,
+  analyzeTrustedGitHubActionsUpdate,
+  reconcileTrustedActionsReasons,
   assessPullRequestRisk,
   assessReviewFeedback,
   isReviewedMajorCandidate,
@@ -505,14 +507,25 @@ test('required check failures, missing gates and non-applicable profiles route t
   assert.equal(requiredCheckReviewReason('success'), null);
 });
 
-test('new PRs get a bounded CI registration grace; never bypass failed or unconfigured checks', () => {
+test('CI registration grace anchors to the latest head commit, not PR creation', () => {
   const now = Date.parse('2026-12-06T12:00:00Z');
-  const pr = age => ({ created_at: new Date(now - age * 60_000).toISOString(), updated_at: new Date(now).toISOString() });
+  const pr = headAge => ({
+    // An old PR whose Dependabot branch was just rebased gets a fresh grace.
+    created_at: new Date(now - 600 * 60_000).toISOString(),
+    head_commit_at: new Date(now - headAge * 60_000).toISOString(),
+    updated_at: new Date(now).toISOString()
+  });
   assert.equal(requiredCheckReviewReason('missing', pr(0), now), null);
   assert.equal(requiredCheckReviewReason('missing', pr(19), now), null);
   assert.equal(requiredCheckReviewReason('missing', pr(20), now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('missing', pr(60), now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('missing', pr(-1), now), 'required-checks-missing');
+  // A fresh PR with an old head commit, or no head timestamp, fails closed.
+  assert.equal(requiredCheckReviewReason('missing',
+    { created_at: new Date(now).toISOString(), head_commit_at: new Date(now - 60 * 60_000).toISOString() }, now),
+    'required-checks-missing');
+  assert.equal(requiredCheckReviewReason('missing', { created_at: new Date(now).toISOString() }, now),
+    'required-checks-missing');
   assert.equal(requiredCheckReviewReason('missing', {}, now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('failure', pr(1), now), 'required-checks-failure');
   assert.equal(requiredCheckReviewReason('unconfigured', pr(1), now), 'required-checks-unconfigured');
@@ -740,6 +753,7 @@ test('PR checks prefer the head SHA and fall back to the synthetic merge SHA', (
   const headSha = 'b'.repeat(40);
   const mergeSha = 'a'.repeat(40);
   assert.equal(pullRequestCheckSha({ head: { sha: headSha }, merge_commit_sha: mergeSha }), headSha);
+  assert.equal(pullRequestCheckSha({ head: { sha: 'c'.repeat(64) } }), 'c'.repeat(64));
   assert.equal(pullRequestCheckSha({ head: { sha: 'invalid' }, merge_commit_sha: mergeSha }), mergeSha);
   assert.equal(pullRequestCheckSha({ merge_commit_sha: null }), null);
   assert.equal(pullRequestCheckSha({ merge_commit_sha: 'invalid' }), null);
@@ -922,8 +936,12 @@ test('event targets require a valid organization PR number and recorded head SHA
   assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo/extra', '8', 'ThanhNguyxnOrg', 'a'.repeat(40)), /owner\/repository pair/);
   assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '0', 'ThanhNguyxnOrg', 'a'.repeat(40)), /positive integer/);
   assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '8.5', 'ThanhNguyxnOrg', 'a'.repeat(40)), /positive integer/);
-  assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '8', 'ThanhNguyxnOrg'), /40-character hexadecimal head SHA/);
-  assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '8', 'ThanhNguyxnOrg', 'not-a-sha'), /40-character hexadecimal head SHA/);
+  assert.equal(
+    resolvePullRequestEvent('ThanhNguyxnOrg/agent-skills', '10', 'ThanhNguyxnOrg', 'd'.repeat(64)).headSha,
+    'd'.repeat(64)
+  );
+  assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '8', 'ThanhNguyxnOrg'), /40- or 64-character hexadecimal head SHA/);
+  assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '8', 'ThanhNguyxnOrg', 'not-a-sha'), /40- or 64-character hexadecimal head SHA/);
   assert.throws(() => resolvePullRequestEvent('ThanhNguyxnOrg/repo', '8', 'ThanhNguyxnOrg', 'a'.repeat(40), 'bad/name/with/slashes'), /must be an owner\/repository pair/);
 });
 
@@ -944,6 +962,105 @@ test('event routing skips closed PRs and stale or mismatched head metadata', () 
   assert.equal(matchesPullRequestEvent({ ...current, head: { ...current.head, sha: 'b'.repeat(40) } }, target), false);
   assert.equal(matchesPullRequestEvent({ ...current, head: { ...current.head, repo: { full_name: 'attacker/other-repo' } } }, target), false);
   assert.equal(matchesPullRequestEvent({ state: 'open', head: { sha: 'a'.repeat(40), repo: null } }, target), false);
+});
+
+
+test('trusted official action bumps may cross majors only through the strict diff gate', () => {
+  const pr = {
+    title: 'chore(deps): bump actions/setup-node from 6 to 7 in the github-actions group',
+    user: { login: 'dependabot[bot]' },
+    head: { repo: { full_name: 'ThanhNguyxnOrg/agent-skills' } },
+    base: { ref: 'main', repo: { full_name: 'ThanhNguyxnOrg/agent-skills' } }
+  };
+  const file = (filename, patch) => ({ filename, status: 'modified', additions: 1, deletions: 1, patch });
+  const setupNode = [
+    file('.github/workflows/validate-catalog.yml',
+      '@@ -21,7 +21,7 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7'),
+    file('.github/workflows/release.yml',
+      '@@ -44,7 +44,7 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7')
+  ];
+  const eligible = analyzeTrustedGitHubActionsUpdate(pr, setupNode);
+  assert.equal(eligible.eligible, true);
+  assert.deepEqual(eligible.updates.map(update => update.versionRisk), ['major', 'major']);
+  assert.deepEqual(
+    reconcileTrustedActionsReasons(
+      ['major-update', 'workflow-update', 'non-dependency-files', 'version-risk-major', 'security'], eligible),
+    ['security']
+  );
+
+  // Grouped trusted updates pass; SHA pins need their version comment.
+  const grouped = analyzeTrustedGitHubActionsUpdate(pr, [
+    file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-      - uses: actions/checkout@' + 'a'.repeat(40) + ' # v6.0.0\n' +
+      '+      - uses: actions/checkout@' + 'b'.repeat(40) + ' # v7.0.0'),
+    file('.github/workflows/ci2.yaml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/cache@v4.2.0\n+        uses: actions/cache@v4.3.0')
+  ]);
+  assert.equal(grouped.eligible, true);
+
+  // Artifact actions may auto-merge patch/minor, never major.
+  const artifactMinor = analyzeTrustedGitHubActionsUpdate(pr, [
+    file('.github/workflows/release.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/upload-artifact@v7.0.1\n+        uses: actions/upload-artifact@v7.0.2')
+  ]);
+  assert.equal(artifactMinor.eligible, true);
+  const artifactMajor = analyzeTrustedGitHubActionsUpdate(pr, [
+    file('.github/workflows/release.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/download-artifact@v7\n+        uses: actions/download-artifact@v8')
+  ]);
+  assert.equal(artifactMajor.eligible, false);
+  assert.ok(artifactMajor.reasons.includes('artifact-major-update'));
+});
+
+test('trusted action gate blocks grouped third-party, fork, floating and non-uses changes', () => {
+  const pr = {
+    user: { login: 'dependabot[bot]' },
+    head: { repo: { full_name: 'ThanhNguyxnOrg/repo' } },
+    base: { ref: 'main', repo: { full_name: 'ThanhNguyxnOrg/repo' } }
+  };
+  const file = (filename, patch, extra = {}) =>
+    ({ filename, status: 'modified', additions: 1, deletions: 1, patch, ...extra });
+  const cases = [
+    // One trusted + one third-party action in a grouped PR: 100% must pass.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,4 +1,4 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7\n' +
+      '-        uses: docker/build-push-action@v6\n+        uses: docker/build-push-action@v7',
+      { additions: 2, deletions: 2 })],
+    // Other official actions outside the allowlist stay in review.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/deploy-pages@v4\n+        uses: actions/deploy-pages@v5')],
+    // Floating branch ref.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@v6\n+        uses: actions/checkout@main')],
+    // Action swap.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@v6\n+        uses: actions/setup-node@v7')],
+    // Input change riding along.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,4 +1,4 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7\n' +
+      '-          node-version: "22"\n+          node-version: "24"',
+      { additions: 2, deletions: 2 })],
+    // File outside .github/workflows/*.y(a)ml.
+    [file('.github/actions/setup/action.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7')],
+    [file('package.json', '@@ -1,2 +1,2 @@\n-    "x": "1"\n+    "x": "2"')],
+    // Bare SHA without a version comment, downgrade, and missing patch.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@' + 'a'.repeat(40) +
+      '\n+        uses: actions/checkout@' + 'b'.repeat(40))],
+    [file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@v7\n+        uses: actions/checkout@v6')],
+    [{ filename: '.github/workflows/ci.yml', status: 'modified', additions: 1, deletions: 1 }]
+  ];
+  for (const files of cases) {
+    assert.equal(analyzeTrustedGitHubActionsUpdate(pr, files).eligible, false, JSON.stringify(files));
+  }
+  const good = [file('.github/workflows/ci.yml',
+    '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@v6\n+        uses: actions/checkout@v7')];
+  assert.equal(analyzeTrustedGitHubActionsUpdate(
+    { ...pr, head: { repo: { full_name: 'attacker/repo' } } }, good).eligible, false);
+  assert.equal(analyzeTrustedGitHubActionsUpdate(
+    { ...pr, user: { login: 'contributor' } }, good).eligible, false);
 });
 
 test('processPullRequest reconciles stale CI and conflict vetoes in the same pass', async t => {
@@ -1240,3 +1357,60 @@ test('processPullRequest routes low-risk non-auto-merge PRs to human review inst
   }
 });
 
+
+test('processPullRequest auto-merges a trusted setup-node major in a SHA-256 repository', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = 'test-token';
+  const requests = [];
+  const headSha = 'e'.repeat(64);
+  const pr = {
+    number: 10, node_id: 'PR_test', state: 'open', draft: false,
+    title: 'chore(deps): bump actions/setup-node from 6 to 7 in the github-actions group',
+    body: 'Bumps the github-actions group with 1 update: actions/setup-node.\n\nUpdates `actions/setup-node` from 6 to 7',
+    user: { login: 'dependabot[bot]' },
+    assignees: [], requested_reviewers: [], requested_teams: [{ slug: 'owner' }],
+    labels: ['dependencies', 'github_actions', 'automated', 'major-update', 'maintenance',
+      'workflow-update', 'ci-missing', 'needs-review'].map(name => ({ name })),
+    head: { sha: headSha, ref: 'dependabot/github_actions/github-actions-eefdb6dedd',
+      repo: { full_name: 'ThanhNguyxnOrg/agent-skills' } },
+    base: { ref: 'main', sha: 'f'.repeat(64), repo: { full_name: 'ThanhNguyxnOrg/agent-skills' } },
+    mergeable: true, mergeable_state: 'clean'
+  };
+  const patch = '@@ -21,7 +21,7 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7';
+  globalThis.fetch = async (url, options = {}) => {
+    const path = new URL(url).pathname;
+    const body = options.body ? JSON.parse(options.body) : null;
+    requests.push({ path, method: options.method || 'GET', body });
+    let result = [];
+    if (path.endsWith('/files')) {
+      result = [
+        { filename: '.github/workflows/validate-catalog.yml', status: 'modified', additions: 1, deletions: 1, patch },
+        { filename: '.github/workflows/release.yml', status: 'modified', additions: 1, deletions: 1, patch }
+      ];
+    } else if (path.endsWith('/pulls/10')) result = pr;
+    else if (path.endsWith('/check-runs')) {
+      result = { check_runs: [{ name: 'validate', status: 'completed', conclusion: 'success' }] };
+    } else if (path.endsWith('/agent-skills')) result = { allow_auto_merge: true, allow_squash_merge: true };
+    else if (path === '/graphql' && body?.query?.includes('enablePullRequestAutoMerge')) {
+      result = { data: { enablePullRequestAutoMerge: { pullRequest: { number: 10, autoMergeRequest: { enabledAt: '2026-12-10T02:02:00Z', mergeMethod: 'SQUASH' } } } } };
+    } else if (path === '/graphql') {
+      result = { data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } };
+    }
+    return new Response(JSON.stringify(result), { status: 200 });
+  };
+  try {
+    await processPullRequest(
+      { name: 'agent-skills', full_name: 'ThanhNguyxnOrg/agent-skills', default_branch: 'main' }, pr);
+    assert.equal(requests.some(r => r.body?.query?.includes('enablePullRequestAutoMerge')), true);
+    assert.equal(requests.some(r =>
+      r.method === 'DELETE' && r.path.endsWith('/labels/needs-review')), true);
+    assert.equal(requests.some(r =>
+      r.method === 'POST' && r.body?.labels?.includes('needs-review')), false);
+    assert.equal(requests.some(r => r.path.includes('/commits/' + headSha + '/check-runs')), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = originalToken;
+  }
+});

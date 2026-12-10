@@ -63,14 +63,19 @@ function names(labels) {
   return new Set((labels || []).map(label => (typeof label === 'string' ? label : label.name).toLowerCase()));
 }
 
+export function isGitObjectSha(value) {
+  // SHA-1 repositories use 40 hex characters; SHA-256 repositories use 64.
+  return /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(String(value || '').trim());
+}
+
 export function pullRequestCheckSha(pullRequest) {
   // GitHub Actions/CodeRabbit checks are commonly attached to the PR head.
   // Prefer that SHA; the synthetic merge SHA is only a fallback when no head SHA is exposed.
   const headSha = String(pullRequest?.head?.sha || '').trim();
-  if (/^[0-9a-f]{40}$/i.test(headSha)) return headSha;
+  if (isGitObjectSha(headSha)) return headSha;
 
   const mergeSha = String(pullRequest?.merge_commit_sha || '').trim();
-  return /^[0-9a-f]{40}$/i.test(mergeSha) ? mergeSha : null;
+  return isGitObjectSha(mergeSha) ? mergeSha : null;
 }
 
 function isBot(login) {
@@ -417,6 +422,142 @@ export function analyzeDependencyUpdate(pullRequest, changedFiles = []) {
   return { eligible: reasons.length === 0, versionRisk, reasons: [...new Set(reasons)], summary };
 }
 
+const TRUSTED_MAJOR_ACTIONS = new Set(['actions/checkout', 'actions/cache']);
+const TRUSTED_ARTIFACT_ACTIONS = new Set(['actions/upload-artifact', 'actions/download-artifact']);
+
+function parseActionVersion(value) {
+  const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(value || '').trim());
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)];
+}
+
+function parseActionRef(ref, comment) {
+  const cleanRef = String(ref || '').trim();
+  const cleanComment = String(comment || '').trim();
+  let commentVersion = null;
+  if (cleanComment) {
+    const commentMatch = /^#\s*(v?\d+(?:\.\d+){0,2})\s*$/.exec(cleanComment);
+    if (!commentMatch) return null;
+    commentVersion = parseActionVersion(commentMatch[1]);
+    if (!commentVersion) return null;
+  }
+  if (/^[0-9a-f]{40}$/i.test(cleanRef)) {
+    // A bare SHA proves nothing about the release it points at; Dependabot's
+    // version comment is required evidence for this narrow path.
+    return commentVersion ? { version: commentVersion, pinnedSha: true } : null;
+  }
+  const version = parseActionVersion(cleanRef);
+  if (!version) return null;
+  if (commentVersion) {
+    const specified = cleanRef.replace(/^v/, '').split('.').length;
+    for (let index = 0; index < specified; index += 1) {
+      if (commentVersion[index] !== version[index]) return null;
+    }
+  }
+  return { version, pinnedSha: false };
+}
+
+function classifyActionVersionChange(from, to) {
+  for (let index = 0; index < 3; index += 1) {
+    if (to[index] === from[index]) continue;
+    if (to[index] < from[index]) return 'downgrade';
+    return index === 0 ? 'major' : index === 1 ? 'minor' : 'patch';
+  }
+  return 'unchanged';
+}
+
+function parseUsesLine(line) {
+  const match = /^(\s*(?:-\s*)?uses:\s*)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@([^\s#]+)(\s*(?:#.*)?)$/.exec(line);
+  if (!match) return null;
+  return { prefix: match[1], action: match[2].toLowerCase(), ref: match[3], comment: match[4].trim() };
+}
+
+// Narrow exception to the major/workflow vetoes: a same-repository Dependabot
+// PR whose every changed line only bumps the ref of an allowlisted official
+// action. checkout/cache/setup-* may cross majors; upload/download-artifact
+// may not, because artifact majors break cross-job compatibility and release
+// workflows are not exercised by PR CI. Text signals in the PR body remain a
+// secondary veto through assessPullRequestRisk; allowlist + diff shape are
+// the primary gate.
+export function analyzeTrustedGitHubActionsUpdate(pullRequest, fileRecords = []) {
+  const reasons = [];
+  const updates = [];
+  const author = String(pullRequest?.user?.login || '').toLowerCase();
+  if (author !== 'dependabot[bot]') reasons.push('not-dependabot');
+  const headRepo = String(pullRequest?.head?.repo?.full_name || '').toLowerCase();
+  const baseRepo = String(pullRequest?.base?.repo?.full_name || '').toLowerCase();
+  if (!headRepo || !baseRepo || headRepo !== baseRepo) reasons.push('not-same-repository');
+  if (!Array.isArray(fileRecords) || fileRecords.length === 0) reasons.push('changed-files-unavailable');
+
+  for (const file of Array.isArray(fileRecords) ? fileRecords : []) {
+    const filename = String(file?.filename || '');
+    if (!/^\.github\/workflows\/[^/]+\.ya?ml$/i.test(filename) ||
+        file?.status !== 'modified' || file?.previous_filename) {
+      reasons.push('non-workflow-file');
+      continue;
+    }
+    if (typeof file.patch !== 'string' || !file.patch) {
+      reasons.push('patch-unavailable');
+      continue;
+    }
+    const removed = [];
+    const added = [];
+    for (const line of file.patch.split('\n')) {
+      if (line.startsWith('-') && !line.startsWith('---')) removed.push(line.slice(1));
+      else if (line.startsWith('+') && !line.startsWith('+++')) added.push(line.slice(1));
+    }
+    if (!removed.length || removed.length !== added.length ||
+        (Number.isInteger(file.additions) && file.additions !== added.length) ||
+        (Number.isInteger(file.deletions) && file.deletions !== removed.length)) {
+      reasons.push('unbalanced-diff');
+      continue;
+    }
+    for (let index = 0; index < removed.length; index += 1) {
+      const before = parseUsesLine(removed[index]);
+      const after = parseUsesLine(added[index]);
+      if (!before || !after || before.prefix !== after.prefix || before.action !== after.action) {
+        reasons.push('non-uses-change');
+        continue;
+      }
+      const from = parseActionRef(before.ref, before.comment);
+      const to = parseActionRef(after.ref, after.comment);
+      if (!from || !to) {
+        reasons.push('unverifiable-action-ref');
+        continue;
+      }
+      const versionRisk = classifyActionVersionChange(from.version, to.version);
+      if (versionRisk === 'downgrade' || versionRisk === 'unchanged') {
+        reasons.push('version-risk-' + versionRisk);
+        continue;
+      }
+      const majorAllowed = TRUSTED_MAJOR_ACTIONS.has(after.action) ||
+        /^actions\/setup-[a-z0-9][a-z0-9-]*$/.test(after.action);
+      const artifact = TRUSTED_ARTIFACT_ACTIONS.has(after.action);
+      if (!majorAllowed && !artifact) {
+        reasons.push('untrusted-action');
+        continue;
+      }
+      if (artifact && versionRisk === 'major') {
+        reasons.push('artifact-major-update');
+        continue;
+      }
+      updates.push({ action: after.action, from: before.ref, to: after.ref, versionRisk });
+    }
+  }
+  if (!updates.length && !reasons.length) reasons.push('no-action-updates');
+  return { eligible: reasons.length === 0 && updates.length > 0, reasons: [...new Set(reasons)], updates };
+}
+
+const TRUSTED_ACTIONS_CLEARED_REASONS = new Set([
+  'major-update', 'workflow-update', 'non-dependency-files',
+  'version-risk-major', 'version-risk-minor', 'version-risk-patch', 'version-risk-unknown'
+]);
+
+export function reconcileTrustedActionsReasons(reasons = [], trustedActions = null) {
+  if (!trustedActions?.eligible) return [...reasons];
+  return reasons.filter(reason => !TRUSTED_ACTIONS_CLEARED_REASONS.has(reason));
+}
+
 export function assessPullRequestRisk(pullRequest, changedFiles = [], repositoryConfig = {}) {
   const labels = new Set(classifyPullRequestLabels(pullRequest, changedFiles));
   const reasons = [];
@@ -441,12 +582,15 @@ export function assessPullRequestRisk(pullRequest, changedFiles = [], repository
 export function requiredCheckReviewReason(state, pullRequest = {}, now = Date.now()) {
   if (state === 'failure') return 'required-checks-failure';
   if (state === 'missing') {
-    // Use GitHub's immutable creation time, not updated_at (our own labels
-    // and comments would extend the deadline indefinitely). Only a new PR
-    // can receive this grace; unknown timestamps and old PRs fail closed.
+    // Anchor the registration grace to the latest head commit, not PR
+    // creation: Dependabot rebases move the head long after creation, and
+    // checks register against the new head. updated_at is never used (our
+    // own labels would extend the deadline); unknown timestamps fail closed.
     const minutes = config.ciMissingGraceMinutes;
-    const created = Date.parse(pullRequest.created_at || '');
-    const age = now - created;
+    const headCommitted = Date.parse(
+      pullRequest.head_commit_at || pullRequest.head_committed_at || ''
+    );
+    const age = now - headCommitted;
     if (Number.isInteger(minutes) && minutes > 0 && minutes <= 60 &&
         Number.isFinite(age) && age >= 0 && age < minutes * 60_000) return null;
     return 'required-checks-missing';
@@ -666,7 +810,7 @@ export function assessReviewFeedback(reviews = [], reviewThreads = [], pullReque
   const approvers = new Set((config.dependencyReviewApprovers || []).map(login => String(login).toLowerCase()));
   const sha = String(pullRequest.head?.sha || '');
   const author = String(pullRequest.user?.login || '').toLowerCase();
-  const ownerApprovedCurrentHead = /^[0-9a-f]{40}$/i.test(sha) &&
+  const ownerApprovedCurrentHead = isGitObjectSha(sha) &&
     [...latestByReviewer.entries()].some(([login, review]) =>
       login !== author && approvers.has(login) &&
       ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(String(review.author_association || '').toUpperCase()) &&
@@ -907,8 +1051,21 @@ async function mergePullRequestNow(fullName, pullRequest, mergeMethod) {
   });
 }
 
-async function getChangedFiles(fullName, number) {
-  return listAll('/repos/' + fullName + '/pulls/' + number + '/files').then(expandChangedFilePaths);
+async function getChangedFileRecords(fullName, number) {
+  return listAll('/repos/' + fullName + '/pulls/' + number + '/files');
+}
+
+async function getHeadCommitTimestamp(fullName, pullRequest) {
+  const sha = String(pullRequest?.head?.sha || '').trim();
+  if (!isGitObjectSha(sha)) return null;
+  try {
+    const commit = await request('/repos/' + fullName + '/commits/' + sha);
+    const timestamp = commit?.commit?.committer?.date || commit?.commit?.author?.date || null;
+    return Number.isFinite(Date.parse(timestamp || '')) ? timestamp : null;
+  } catch (error) {
+    console.warn('[head-commit]', fullName + '#' + pullRequest.number + ': ' + error.message);
+    return null;
+  }
 }
 
 function hasSensitivePath(paths, patterns) {
@@ -977,9 +1134,11 @@ export async function processPullRequest(repo, pr) {
   if (pr.draft) return;
 
   let paths = [];
+  let fileRecords = [];
   let pathsAvailable = true;
   try {
-    paths = await getChangedFiles(fullName, pr.number);
+    fileRecords = await getChangedFileRecords(fullName, pr.number);
+    paths = expandChangedFilePaths(fileRecords);
   } catch (error) {
     pathsAvailable = false;
     console.warn('[files]', fullName + '#' + pr.number, error.message);
@@ -988,9 +1147,14 @@ export async function processPullRequest(repo, pr) {
   const verificationState = domainVerificationState(pr, profile, paths);
 
   const autoMergeCandidate = !dependencyBot && isPolicyAutoMergeCandidate(pr, paths, profile);
+  let trustedActions = dependencyBot && pathsAvailable
+    ? analyzeTrustedGitHubActionsUpdate(pr, fileRecords)
+    : null;
   let risk = assessPullRequestRisk(pr, paths, policy);
   const allowedBaseBranches = policy.allowedBaseBranches || [profile?.defaultBranch || repo.default_branch].filter(Boolean);
-  let riskReasons = reconcilePolicyTriageReason(risk.reasons, autoMergeCandidate, profile);
+  let riskReasons = reconcileTrustedActionsReasons(
+    reconcilePolicyTriageReason(risk.reasons, autoMergeCandidate, profile), trustedActions
+  );
   if (autoMergeCandidate && profile?.autoMerge?.allowSensitivePaths === true) {
     const sensitiveIndex = riskReasons.indexOf('sensitive-path');
     if (sensitiveIndex >= 0) riskReasons.splice(sensitiveIndex, 1);
@@ -1049,8 +1213,13 @@ export async function processPullRequest(repo, pr) {
       ': removed stale controller-owned labels=' + staleControllerLabels.join(','));
   }
   const freshAutoMergeCandidate = !dependencyBot && isPolicyAutoMergeCandidate(fresh, paths, profile);
+  trustedActions = dependencyBot && pathsAvailable
+    ? analyzeTrustedGitHubActionsUpdate(fresh, fileRecords)
+    : null;
   risk = assessPullRequestRisk(fresh, paths, policy);
-  const refreshedRiskReasons = reconcilePolicyTriageReason(risk.reasons, freshAutoMergeCandidate, profile);
+  const refreshedRiskReasons = reconcileTrustedActionsReasons(
+    reconcilePolicyTriageReason(risk.reasons, freshAutoMergeCandidate, profile), trustedActions
+  );
   if (freshAutoMergeCandidate && profile?.autoMerge?.allowSensitivePaths === true) {
     const sensitiveIndex = refreshedRiskReasons.indexOf('sensitive-path');
     if (sensitiveIndex >= 0) refreshedRiskReasons.splice(sensitiveIndex, 1);
@@ -1065,7 +1234,7 @@ export async function processPullRequest(repo, pr) {
     riskReasons.push('triage-needed');
   }
 
-  for (const label of getBlockingPullRequestLabels(fresh)) {
+  for (const label of reconcileTrustedActionsReasons(getBlockingPullRequestLabels(fresh), trustedActions)) {
     if (!riskReasons.includes(label)) riskReasons.push(label);
   }
   const clearedVetoes = new Set();
@@ -1079,7 +1248,7 @@ export async function processPullRequest(repo, pr) {
     if (shouldDisableAutoMergeForKnownReviewHold(fresh, riskReasons)) {
       await disablePullRequestAutoMerge(fullName, fresh);
     }
-    if (dependencyBot && risk.dependency?.eligible && riskReasons.length === 0) {
+    if (dependencyBot && (risk.dependency?.eligible || trustedActions?.eligible) && riskReasons.length === 0) {
       await addLabels(fullName, pr.number, ['automerge-pending']);
     }
     console.log('[defer]', fullName + '#' + pr.number + ': GitHub is still computing mergeability; native Auto-merge was disabled for any known review hold');
@@ -1090,7 +1259,14 @@ export async function processPullRequest(repo, pr) {
   const checkState = checkSha
     ? await getCheckState(fullName, checkSha, repoName, pathsAvailable ? paths : undefined)
     : 'unconfigured';
-  await syncCheckLabels(fullName, pr.number, checkState);
+  if (checkState === 'missing') {
+    fresh.head_commit_at = await getHeadCommitTimestamp(fullName, fresh);
+  }
+  const checkReviewReason = requiredCheckReviewReason(checkState, fresh);
+  // Missing checks inside the head-anchored registration grace are pending,
+  // not missing evidence; hourly reconciliation re-checks after the grace.
+  await syncCheckLabels(fullName, pr.number,
+    checkState === 'missing' && !checkReviewReason ? 'pending' : checkState);
   if (checkState !== 'failure') clearedVetoes.add('ci-failed');
   riskReasons = riskReasons.filter(reason => !clearedVetoes.has(reason));
   if (!dependencyBot && checkState === 'success' && freshVerificationState === 'review' && profile?.reviewHoldLabel) {
@@ -1105,7 +1281,6 @@ export async function processPullRequest(repo, pr) {
     await removeLabel(fullName, pr.number, profile.reviewHoldLabel);
   }
 
-  const checkReviewReason = requiredCheckReviewReason(checkState, fresh);
   if (checkReviewReason) riskReasons.push(checkReviewReason);
 
   // Successful CI does not override an outstanding human or CodeRabbit review thread.
@@ -1148,7 +1323,7 @@ export async function processPullRequest(repo, pr) {
     ? (risk.dependency || analyzeDependencyUpdate(pr, paths))
     : null;
 
-  if (dependencyBot && !dependency.eligible && !reviewedMajor) {
+  if (dependencyBot && !dependency.eligible && !reviewedMajor && !trustedActions?.eligible) {
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['needs-review']);
     await routeHumanReview(fullName, pr);
@@ -1252,7 +1427,7 @@ export async function processPullRequest(repo, pr) {
       return;
     }
     if (current.mergeable !== true || current.mergeable_state !== 'clean' ||
-        !/^[0-9a-f]{40}$/i.test(String(current.base?.sha || ''))) {
+        !isGitObjectSha(String(current.base?.sha || ''))) {
       await wait('GitHub mergeability or base is not ready');
       return;
     }
@@ -1268,9 +1443,14 @@ export async function processPullRequest(repo, pr) {
       return;
     }
     const latestChecks = await getCheckState(fullName, current.head.sha, repoName, paths);
-    await syncCheckLabels(fullName, pr.number, latestChecks);
+    if (latestChecks === 'missing') {
+      current.head_commit_at = await getHeadCommitTimestamp(fullName, current);
+    }
+    const latestCheckReviewReason = requiredCheckReviewReason(latestChecks, current);
+    await syncCheckLabels(fullName, pr.number,
+      latestChecks === 'missing' && !latestCheckReviewReason ? 'pending' : latestChecks);
     if (latestChecks !== 'success') {
-      if (requiredCheckReviewReason(latestChecks, current)) await hold(current, 'required CI is ' + latestChecks);
+      if (latestCheckReviewReason) await hold(current, 'required CI is ' + latestChecks);
       else await wait('required CI is ' + latestChecks);
       return;
     }
@@ -1295,7 +1475,10 @@ export async function processPullRequest(repo, pr) {
     await enablePullRequestAutoMerge(fullName, fresh, mergeMethod);
     await removeLabel(fullName, pr.number, 'automerge-pending');
     await addLabels(fullName, pr.number, ['automerge']);
-    const mergeReason = dependencyBot
+    const mergeReason = trustedActions?.eligible
+      ? 'trusted GitHub Actions update (' +
+        trustedActions.updates.map(update => update.action + ' ' + update.versionRisk).join(', ') + ')'
+      : dependencyBot
       ? 'low-risk ' + dependency.versionRisk + ' dependency update'
       : 'repository-authorized ' + String(profile.autoMerge.label) + ' update';
     console.log('[auto-merge-enabled]', fullName + '#' + pr.number + ': ' + mergeReason + '; checks=' + checkState);
@@ -1370,8 +1553,8 @@ export function resolvePullRequestEvent(
   if (!Number.isSafeInteger(number)) throw new Error('EVENT_PR_NUMBER exceeds the safe integer range');
 
   const normalizedHeadSha = String(headSha || '').trim().toLowerCase();
-  if (!/^[0-9a-f]{40}$/.test(normalizedHeadSha)) {
-    throw new Error('EVENT_PR_HEAD_SHA must be a 40-character hexadecimal head SHA');
+  if (!isGitObjectSha(normalizedHeadSha)) {
+    throw new Error('EVENT_PR_HEAD_SHA must be a 40- or 64-character hexadecimal head SHA');
   }
 
   const normalizedHeadRepository = String(headRepository || '').trim();
