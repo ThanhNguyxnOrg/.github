@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, githubApiHeaders, isDuplicateGitReferenceError, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
+import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, githubApiHeaders, isDuplicateGitReferenceError, isGitObjectId, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
 import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
 
 
@@ -14,6 +14,14 @@ test('GitHub API mutations explicitly declare JSON content type', () => {
   const writeHeaders = githubApiHeaders('test-token', true);
   assert.equal(writeHeaders['Content-Type'], 'application/json');
   assert.equal(writeHeaders.Accept, 'application/vnd.github+json');
+});
+
+test('Git object IDs support SHA-1 and SHA-256 repositories', () => {
+  assert.equal(isGitObjectId('a'.repeat(40)), true);
+  assert.equal(isGitObjectId('b'.repeat(64)), true);
+  assert.equal(isGitObjectId('a'.repeat(39)), false);
+  assert.equal(isGitObjectId('b'.repeat(65)), false);
+  assert.equal(isGitObjectId('g'.repeat(40)), false);
 });
 
 test('only treats an explicit duplicate-ref 422 as a concurrent tag creation', () => {
@@ -75,6 +83,12 @@ test('routine dependency releases batch from the oldest verified merge and fail 
   const defer = (c = comparison, p = rule, api = request(), timestamp = now) =>
     shouldDeferDependencyRelease(fullName, 'main', c, p, api, timestamp);
   assert.equal(await defer(), true);
+  const sha256 = 'c'.repeat(64);
+  const sha256Comparison = {
+    ...comparison,
+    commits: [{ ...commit, sha: sha256 }]
+  };
+  assert.equal(await defer(sha256Comparison, rule, request({ pr: { merge_commit_sha: sha256 } })), true);
   assert.equal(await defer(comparison, {}), false);
   assert.equal(await defer(comparison, rule, request(), now + 47 * 3600_000), false);
   assert.equal(await defer({ ...comparison, files: [{ filename: 'src/main.rs', status: 'modified' }] }), false);
@@ -212,6 +226,11 @@ test('release PR markers round-trip and reject absent or malformed metadata', ()
   const marker = releasePrMarker(base, '1.2.0-rc.1');
   assert.equal(marker, `<!-- thanhnguyxnagent-release base=${base} version=1.2.0-rc.1 -->`);
   assert.deepEqual(parseReleasePrMarker('Notes\n\n' + marker), { base, version: '1.2.0-rc.1' });
+  const sha256Base = 'b'.repeat(64);
+  assert.deepEqual(parseReleasePrMarker(releasePrMarker(sha256Base, '1.2.0')), {
+    base: sha256Base,
+    version: '1.2.0'
+  });
   for (const body of [undefined, '', marker.replace(base, 'invalid'), marker.replace('1.2.0-rc.1', 'invalid')]) {
     assert.equal(parseReleasePrMarker(body), null);
   }
@@ -238,6 +257,11 @@ test('release commit content comparison requires the exact generated blobs and n
     assert.fail(path);
   };
   assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, files, request), true);
+  const sha256Blob = createHash('sha256')
+    .update('blob ' + Buffer.byteLength(changes[0].content) + '\0' + changes[0].content)
+    .digest('hex');
+  assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes,
+    [{ ...files[0], sha: sha256Blob }], request), true);
   assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, [{ ...changes[0], content: 'different\n' }], files), false);
   assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, [...changes, { path: 'new.txt', content: 'new' }], files), false);
   assert.equal(await keepReleaseCommit('org/repo', commit, 'head', commit.message, changes, [...files, { filename: 'unrelated.txt' }]), false);
@@ -992,6 +1016,12 @@ test('legacy untagged drafts are reused only when name and target SHA identify t
     { id: 4, tag_name: 'untagged-dddd1111222233334444', name: 'Other release', target_commitish: targetSha, draft: true }
   ];
   assert.equal(selectOrphanDraftForTag(releases, 'v1.1.1', targetSha, 'WriteCanvas v1.1.1').id, 1);
+  const sha256Target = 'b'.repeat(64);
+  const sha256Draft = {
+    id: 5, tag_name: 'untagged-eeee1111222233334444',
+    name: 'WriteCanvas v1.1.1', target_commitish: sha256Target, draft: true
+  };
+  assert.equal(selectOrphanDraftForTag([sha256Draft], 'v1.1.1', sha256Target, 'WriteCanvas v1.1.1').id, 5);
   assert.equal(selectOrphanDraftForTag(releases, 'v1.1.1', 'not-a-sha', 'WriteCanvas v1.1.1'), null);
   assert.equal(selectOrphanDraftForTag(releases, 'v1.1.1', targetSha, 'Wrong name'), null);
 });
