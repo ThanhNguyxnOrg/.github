@@ -83,6 +83,12 @@ test('routine dependency releases batch from the oldest verified merge and fail 
   const defer = (c = comparison, p = rule, api = request(), timestamp = now) =>
     shouldDeferDependencyRelease(fullName, 'main', c, p, api, timestamp);
   assert.equal(await defer(), true);
+  const sha256 = 'c'.repeat(64);
+  const sha256Comparison = {
+    ...comparison,
+    commits: [{ ...commit, sha: sha256 }]
+  };
+  assert.equal(await defer(sha256Comparison, rule, request({ pr: { merge_commit_sha: sha256 } })), true);
   assert.equal(await defer(comparison, {}), false);
   assert.equal(await defer(comparison, rule, request(), now + 47 * 3600_000), false);
   assert.equal(await defer({ ...comparison, files: [{ filename: 'src/main.rs', status: 'modified' }] }), false);
