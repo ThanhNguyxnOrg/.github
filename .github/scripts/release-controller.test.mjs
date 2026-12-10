@@ -2,9 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, isDuplicateGitReferenceError, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
+import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, githubApiHeaders, isDuplicateGitReferenceError, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
 import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
 
+
+test('GitHub API mutations explicitly declare JSON content type', () => {
+  const readHeaders = githubApiHeaders('test-token');
+  assert.equal(readHeaders['Content-Type'], undefined);
+  assert.equal(readHeaders.Authorization, 'Bearer test-token');
+
+  const writeHeaders = githubApiHeaders('test-token', true);
+  assert.equal(writeHeaders['Content-Type'], 'application/json');
+  assert.equal(writeHeaders.Accept, 'application/vnd.github+json');
+});
 
 test('only treats an explicit duplicate-ref 422 as a concurrent tag creation', () => {
   assert.equal(isDuplicateGitReferenceError({
