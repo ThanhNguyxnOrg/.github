@@ -28,11 +28,24 @@ export function selectReleaseEntries(repository = '') {
 }
 
 class GitHubError extends Error {
-  constructor(status, message, path) {
+  constructor(status, message, path, details = []) {
     super(message);
     this.status = status;
     this.path = path;
+    this.details = Array.isArray(details) ? details : [];
   }
+}
+
+export function isDuplicateGitReferenceError(error) {
+  if (Number(error?.status) !== 422) return false;
+  const details = Array.isArray(error.details)
+    ? error.details
+    : Array.isArray(error.errors) ? error.errors : [];
+  return /reference already exists/i.test(String(error.message || '')) ||
+    details.some(detail =>
+      String(detail?.code || '').toLowerCase() === 'already_exists' ||
+      /reference already exists/i.test(String(detail?.message || ''))
+    );
 }
 
 async function api(path, options = {}) {
@@ -57,7 +70,7 @@ async function api(path, options = {}) {
 
     const message = (data && data.message) || response.statusText || 'GitHub API request failed';
     if (!retryable.has(response.status) || attempt === 2) {
-      throw new GitHubError(response.status, message, path);
+      throw new GitHubError(response.status, message, path, data?.errors);
     }
 
     const retryAfter = Number(response.headers.get('retry-after') || 0);
@@ -614,11 +627,32 @@ async function ensureTagRef(fullName, tag, targetSha) {
       body: { ref: 'refs/tags/' + tag, sha: expectedSha }
     });
   } catch (error) {
-    if (!(error instanceof GitHubError) || error.status !== 422) throw error;
-    const currentSha = await getTagCommitSha(fullName, tag);
+    // GitHub returns 422 for several validation failures, not just an existing
+    // ref. Treat it as a race only when the response explicitly identifies a
+    // duplicate; otherwise preserve the original API error and its details.
+    if (!isDuplicateGitReferenceError(error)) throw error;
+
+    let currentSha;
+    try {
+      currentSha = await getTagCommitSha(fullName, tag);
+    } catch (lookupError) {
+      if (lookupError instanceof GitHubError && lookupError.status === 404) {
+        throw new GitHubError(
+          422,
+          'GitHub reported a duplicate for release tag ' + tag +
+            ', but the follow-up ref lookup returned 404: ' + error.message,
+          '/repos/' + fullName + '/git/refs',
+          error.details
+        );
+      }
+      throw lookupError;
+    }
+
     if (currentSha !== expectedSha) {
       throw new Error('Release tag ' + tag + ' was concurrently created at ' + currentSha + ', expected ' + expectedSha);
     }
+    console.log('[tag-already-exists]', fullName, tag, currentSha);
+    return currentSha;
   }
 
   console.log('[tag-created]', fullName, tag, expectedSha);
@@ -1279,8 +1313,11 @@ export async function runReleaseController(repository = '', reconcile = reconcil
       await reconcile(repoName, rule);
       await publish(repoName, rule);
     } catch (error) {
-      failures.push(repoName + ': ' + error.message);
-      console.error('[release-error]', repoName, 'status=' + (error.status || 'unknown'), 'path=' + (error.path || 'unknown'), error.message);
+      const details = Array.isArray(error.details) && error.details.length
+        ? ' details=' + JSON.stringify(error.details)
+        : '';
+      failures.push(repoName + ': ' + error.message + details);
+      console.error('[release-error]', repoName, 'status=' + (error.status || 'unknown'), 'path=' + (error.path || 'unknown'), error.message + details);
     }
   }
   if (failures.length) {
