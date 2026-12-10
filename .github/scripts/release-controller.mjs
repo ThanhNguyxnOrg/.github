@@ -46,6 +46,11 @@ class GitHubError extends Error {
   }
 }
 
+export function isGitObjectId(value) {
+  const sha = String(value || '');
+  return /^[0-9a-f]{40}$/i.test(sha) || /^[0-9a-f]{64}$/i.test(sha);
+}
+
 export function isDuplicateGitReferenceError(error) {
   if (Number(error?.status) !== 422) return false;
   const details = Array.isArray(error.details)
@@ -582,7 +587,7 @@ export function selectOrphanDraftForTag(releases, tag, targetSha, expectedName) 
   const expectedTag = String(tag || '');
   const expectedCommit = String(targetSha || '').toLowerCase();
   const name = String(expectedName || '');
-  if (!expectedTag || !/^[0-9a-f]{40}$/.test(expectedCommit) || !name) return null;
+  if (!expectedTag || !isGitObjectId(expectedCommit) || !name) return null;
 
   const matches = (Array.isArray(releases) ? releases : [])
     .filter(release =>
@@ -613,7 +618,7 @@ async function getTagCommitSha(fullName, tag) {
 
 async function ensureTagRef(fullName, tag, targetSha) {
   const expectedSha = String(targetSha || '');
-  if (!/^[0-9a-f]{40}$/i.test(expectedSha)) {
+  if (!isGitObjectId(expectedSha)) {
     return getTagCommitSha(fullName, tag);
   }
 
@@ -939,7 +944,7 @@ export function releasePrMarker(base, version) {
 }
 
 export function parseReleasePrMarker(body) {
-  const match = String(body || '').match(/<!-- thanhnguyxnagent-release base=([0-9a-f]{40}) version=(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?) -->/);
+  const match = String(body || '').match(/<!-- thanhnguyxnagent-release base=((?:[0-9a-f]{40}|[0-9a-f]{64})) version=(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?) -->/);
   return match ? { base: match[1], version: match[2] } : null;
 }
 
@@ -950,10 +955,15 @@ function matchesReleaseCommit(commit, headSha, subject) {
 
 export async function keepReleaseCommit(fullName, commit, headSha, subject, changes, files, request = api) {
   if (!matchesReleaseCommit(commit, headSha, subject) || !Array.isArray(files) || files.length >= 300 || files.length !== changes.length) return false;
-  const expected = new Map(changes.map(change => [change.path,
-    createHash('sha1').update('blob ' + Buffer.byteLength(change.content, 'utf8') + '\0').update(change.content, 'utf8').digest('hex')
-  ]));
-  if (!files.every(file => ['added', 'modified'].includes(file.status) && expected.has(file.filename) && expected.get(file.filename) === file.sha)) return false;
+  const expected = new Map(changes.map(change => {
+    const header = 'blob ' + Buffer.byteLength(change.content, 'utf8') + '\0';
+    const hashes = ['sha1', 'sha256'].map(algorithm =>
+      createHash(algorithm).update(header).update(change.content, 'utf8').digest('hex')
+    );
+    return [change.path, hashes];
+  }));
+  if (!files.every(file => ['added', 'modified'].includes(file.status) &&
+      expected.has(file.filename) && expected.get(file.filename).includes(file.sha))) return false;
   if (!changes.length) return true;
 
   const parent = await request('/repos/' + fullName + '/git/commits/' + headSha);
@@ -1170,7 +1180,7 @@ export async function shouldDeferDependencyRelease(fullName, branch, comparison,
     for (const commit of commits) {
       const subject = String(commit.commit?.message || '').split('\n')[0];
       const match = subject.match(/^(?:chore|build)\(deps(?:-[^)]+)?\): .+ \(#([1-9]\d*)\)$/i);
-      if (!match || !/^[0-9a-f]{40}$/i.test(String(commit.sha || '')) || seen.has(match[1])) return false;
+      if (!match || !isGitObjectId(commit.sha) || seen.has(match[1])) return false;
       seen.add(match[1]);
       const pr = await request('/repos/' + fullName + '/pulls/' + match[1]);
       const text = String(pr.title || '') + '\n' + String(pr.body || '');
