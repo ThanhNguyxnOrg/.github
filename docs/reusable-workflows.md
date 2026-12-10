@@ -70,6 +70,8 @@ For the current itch.io integration:
 Never put actual secret values in documentation, workflow inputs, artifacts, or command arguments. Expose the key only as a masked environment variable to the Butler process.
 
 ### npm publishing
+Packages configured with npm Trusted Publishing (OIDC) should **not** call the shared token-based publisher above. npm validates the exact repository-local workflow filename registered for the package, so keep the publish job in that repository's workflow. That workflow must grant `id-token: write`, use a supported GitHub-hosted runner and a current npm CLI, validate the exact immutable tag, and run only after the central Release Controller has published the matching GitHub Release. npm automatically generates provenance for public packages published this way from public repositories. The `agent-skills` repository uses this local OIDC pattern; the shared `publish-npm.yml` token contract remains available for existing token-based consumers.
+
 
 `NPM_TOKEN` is an organization Actions secret. Callers pass only `NPM_TOKEN: ${{ secrets.NPM_TOKEN }}` explicitly; never use `secrets: inherit`. The caller job must grant `contents: read` and `id-token: write`, because reusable workflows cannot exceed caller permissions. Provenance requires a public repository and a package.json `repository` field matching that repository.
 
