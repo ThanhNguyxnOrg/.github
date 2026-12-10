@@ -507,7 +507,7 @@ test('required check failures, missing gates and non-applicable profiles route t
   assert.equal(requiredCheckReviewReason('success'), null);
 });
 
-test('CI registration grace anchors to the latest head commit, not PR creation', () => {
+test('CI registration grace anchors to the newer of PR creation and latest head commit', () => {
   const now = Date.parse('2026-12-06T12:00:00Z');
   const pr = headAge => ({
     // An old PR whose Dependabot branch was just rebased gets a fresh grace.
@@ -520,12 +520,28 @@ test('CI registration grace anchors to the latest head commit, not PR creation',
   assert.equal(requiredCheckReviewReason('missing', pr(20), now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('missing', pr(60), now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('missing', pr(-1), now), 'required-checks-missing');
-  // A fresh PR with an old head commit, or no head timestamp, fails closed.
-  assert.equal(requiredCheckReviewReason('missing',
-    { created_at: new Date(now).toISOString(), head_commit_at: new Date(now - 60 * 60_000).toISOString() }, now),
-    'required-checks-missing');
-  assert.equal(requiredCheckReviewReason('missing', { created_at: new Date(now).toISOString() }, now),
-    'required-checks-missing');
+
+  // A recently opened PR still gets registration grace even when its head
+  // commit is old; PR creation is a fallback, not a replacement for head time.
+  assert.equal(requiredCheckReviewReason('missing', {
+    created_at: new Date(now).toISOString(),
+    head_commit_at: new Date(now - 60 * 60_000).toISOString()
+  }, now), null);
+  assert.equal(requiredCheckReviewReason('missing', {
+    created_at: new Date(now).toISOString()
+  }, now), null);
+
+  // Minor future clock skew is tolerated; larger skew and stale/unknown anchors fail closed.
+  assert.equal(requiredCheckReviewReason('missing', {
+    created_at: new Date(now + 20_000).toISOString()
+  }, now), null);
+  assert.equal(requiredCheckReviewReason('missing', {
+    created_at: new Date(now + 31_000).toISOString()
+  }, now), 'required-checks-missing');
+  assert.equal(requiredCheckReviewReason('missing', {
+    created_at: new Date(now - 60 * 60_000).toISOString(),
+    head_commit_at: new Date(now - 60 * 60_000).toISOString()
+  }, now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('missing', {}, now), 'required-checks-missing');
   assert.equal(requiredCheckReviewReason('failure', pr(1), now), 'required-checks-failure');
   assert.equal(requiredCheckReviewReason('unconfigured', pr(1), now), 'required-checks-unconfigured');
@@ -1044,6 +1060,14 @@ test('trusted action gate blocks grouped third-party, fork, floating and non-use
     [file('.github/actions/setup/action.yml',
       '@@ -1,2 +1,2 @@\n-        uses: actions/setup-node@v6\n+        uses: actions/setup-node@v7')],
     [file('package.json', '@@ -1,2 +1,2 @@\n-    "x": "1"\n+    "x": "2"')],
+    // A uses: deletion and addition separated by context or a hunk boundary must not be paired.
+    [file('.github/workflows/ci.yml',
+      '@@ -10,3 +10,2 @@\n-        uses: actions/checkout@v6\n         with:\n           fetch-depth: 0\n' +
+      '@@ -30,2 +29,3 @@\n       - name: Build\n+        uses: actions/checkout@v7')],
+    // Unpinning a SHA-pinned action to a mutable tag must fail closed.
+    [file('.github/workflows/ci.yml',
+      '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@' + 'a'.repeat(40) + ' # v6.0.0' +
+      '\n+        uses: actions/checkout@v7')],
     // Bare SHA without a version comment, downgrade, and missing patch.
     [file('.github/workflows/ci.yml',
       '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@' + 'a'.repeat(40) +
@@ -1057,6 +1081,10 @@ test('trusted action gate blocks grouped third-party, fork, floating and non-use
   }
   const good = [file('.github/workflows/ci.yml',
     '@@ -1,2 +1,2 @@\n-        uses: actions/checkout@v6\n+        uses: actions/checkout@v7')];
+  const incompleteFileList = analyzeTrustedGitHubActionsUpdate({ ...pr, changed_files: 2 }, good);
+  assert.equal(incompleteFileList.eligible, false);
+  assert.ok(incompleteFileList.reasons.includes('changed-files-unavailable'));
+
   assert.equal(analyzeTrustedGitHubActionsUpdate(
     { ...pr, head: { repo: { full_name: 'attacker/repo' } } }, good).eligible, false);
   assert.equal(analyzeTrustedGitHubActionsUpdate(
