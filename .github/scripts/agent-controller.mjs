@@ -487,7 +487,10 @@ export function analyzeTrustedGitHubActionsUpdate(pullRequest, fileRecords = [])
   const headRepo = String(pullRequest?.head?.repo?.full_name || '').toLowerCase();
   const baseRepo = String(pullRequest?.base?.repo?.full_name || '').toLowerCase();
   if (!headRepo || !baseRepo || headRepo !== baseRepo) reasons.push('not-same-repository');
-  if (!Array.isArray(fileRecords) || fileRecords.length === 0) reasons.push('changed-files-unavailable');
+  if (!Array.isArray(fileRecords) || fileRecords.length === 0 ||
+      (Number.isInteger(pullRequest?.changed_files) && fileRecords.length !== pullRequest.changed_files)) {
+    reasons.push('changed-files-unavailable');
+  }
 
   for (const file of Array.isArray(fileRecords) ? fileRecords : []) {
     const filename = String(file?.filename || '');
@@ -500,21 +503,52 @@ export function analyzeTrustedGitHubActionsUpdate(pullRequest, fileRecords = [])
       reasons.push('patch-unavailable');
       continue;
     }
-    const removed = [];
-    const added = [];
+    const pairs = [];
+    let removed = [];
+    let added = [];
+    let totalRemoved = 0;
+    let totalAdded = 0;
+    let unbalanced = false;
+
+    const flushBlock = () => {
+      if (!removed.length && !added.length) return;
+      if (removed.length !== added.length) {
+        unbalanced = true;
+      } else {
+        for (let index = 0; index < removed.length; index += 1) {
+          pairs.push([removed[index], added[index]]);
+        }
+      }
+      removed = [];
+      added = [];
+    };
+
     for (const line of file.patch.split('\n')) {
-      if (line.startsWith('-') && !line.startsWith('---')) removed.push(line.slice(1));
-      else if (line.startsWith('+') && !line.startsWith('+++')) added.push(line.slice(1));
+      if (line.startsWith('@@')) {
+        flushBlock();
+      } else if (line.startsWith('-') && !line.startsWith('---')) {
+        if (added.length > 0) flushBlock();
+        removed.push(line.slice(1));
+        totalRemoved += 1;
+      } else if (line.startsWith('+') && !line.startsWith('+++')) {
+        added.push(line.slice(1));
+        totalAdded += 1;
+      } else {
+        flushBlock();
+      }
     }
-    if (!removed.length || removed.length !== added.length ||
-        (Number.isInteger(file.additions) && file.additions !== added.length) ||
-        (Number.isInteger(file.deletions) && file.deletions !== removed.length)) {
+    flushBlock();
+
+    if (unbalanced || !pairs.length ||
+        (Number.isInteger(file.additions) && file.additions !== totalAdded) ||
+        (Number.isInteger(file.deletions) && file.deletions !== totalRemoved)) {
       reasons.push('unbalanced-diff');
       continue;
     }
-    for (let index = 0; index < removed.length; index += 1) {
-      const before = parseUsesLine(removed[index]);
-      const after = parseUsesLine(added[index]);
+
+    for (const [removedLine, addedLine] of pairs) {
+      const before = parseUsesLine(removedLine);
+      const after = parseUsesLine(addedLine);
       if (!before || !after || before.prefix !== after.prefix || before.action !== after.action) {
         reasons.push('non-uses-change');
         continue;
@@ -523,6 +557,10 @@ export function analyzeTrustedGitHubActionsUpdate(pullRequest, fileRecords = [])
       const to = parseActionRef(after.ref, after.comment);
       if (!from || !to) {
         reasons.push('unverifiable-action-ref');
+        continue;
+      }
+      if (from.pinnedSha && !to.pinnedSha) {
+        reasons.push('unpinned-action-ref');
         continue;
       }
       const versionRisk = classifyActionVersionChange(from.version, to.version);
@@ -582,17 +620,19 @@ export function assessPullRequestRisk(pullRequest, changedFiles = [], repository
 export function requiredCheckReviewReason(state, pullRequest = {}, now = Date.now()) {
   if (state === 'failure') return 'required-checks-failure';
   if (state === 'missing') {
-    // Anchor the registration grace to the latest head commit, not PR
-    // creation: Dependabot rebases move the head long after creation, and
-    // checks register against the new head. updated_at is never used (our
-    // own labels would extend the deadline); unknown timestamps fail closed.
+    // Anchor registration grace to the newer of PR creation and latest head
+    // commit: fresh PRs from older local commits still get grace, and
+    // Dependabot rebases on older PRs restart grace. updated_at is never used.
     const minutes = config.ciMissingGraceMinutes;
-    const headCommitted = Date.parse(
-      pullRequest.head_commit_at || pullRequest.head_committed_at || ''
-    );
-    const age = now - headCommitted;
+    const timestamps = [
+      Date.parse(pullRequest.created_at || ''),
+      Date.parse(pullRequest.head_commit_at || ''),
+      Date.parse(pullRequest.head_committed_at || '')
+    ].filter(Number.isFinite);
+    const anchor = timestamps.length ? Math.max(...timestamps) : Number.NaN;
+    const age = now - anchor;
     if (Number.isInteger(minutes) && minutes > 0 && minutes <= 60 &&
-        Number.isFinite(age) && age >= 0 && age < minutes * 60_000) return null;
+        Number.isFinite(age) && age >= -30_000 && age < minutes * 60_000) return null;
     return 'required-checks-missing';
   }
   if (state === 'unconfigured') return 'required-checks-unconfigured';
@@ -1263,7 +1303,7 @@ export async function processPullRequest(repo, pr) {
     fresh.head_commit_at = await getHeadCommitTimestamp(fullName, fresh);
   }
   const checkReviewReason = requiredCheckReviewReason(checkState, fresh);
-  // Missing checks inside the head-anchored registration grace are pending,
+  // Missing checks inside the PR/head-anchored registration grace are pending,
   // not missing evidence; hourly reconciliation re-checks after the grace.
   await syncCheckLabels(fullName, pr.number,
     checkState === 'missing' && !checkReviewReason ? 'pending' : checkState);
