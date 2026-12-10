@@ -56,6 +56,27 @@ test('BlendOps uses the central tag-only release contract from its verified v1.0
   assert.equal(rule.requiredAssets, undefined, 'source-only BlendOps releases must not claim distributable assets');
 });
 
+test('agent-skills uses the central tag-only controller and gates release on catalog validation', () => {
+  const rule = policy.repositories['agent-skills'];
+  assert.ok(rule, 'agent-skills must be enabled in the central release policy');
+  assert.equal(policy.excluded?.['agent-skills'], undefined);
+  assert.equal(rule.branch, 'main');
+  assert.equal(rule.mode, 'tag');
+  assert.equal(rule.baselineSha, '58cdac940744a0b083d98cb27578af30996acf700306a4c9bfb0c0a71ac6470e');
+  assert.equal(rule.initialVersion, '0.0.0');
+  assert.deepEqual(rule.versionFiles, [
+    { path: 'package.json', kind: 'json', jsonPaths: [['version']] }
+  ]);
+  assert.equal(rule.changelogPath, 'CHANGELOG.md');
+  assert.equal(rule.requireSuccessfulChecks, true);
+  assert.equal(rule.releaseWorkflowName, undefined, 'npm publishing follows the published GitHub Release in the project repository');
+  assert.deepEqual(getRepositoryProfile('agent-skills').requiredChecks, ['validate']);
+  assert.equal(
+    bumpSemver(rule.initialVersion, highestReleaseLevel([{ message: 'feat(npm): add the public package' }])),
+    '0.1.0'
+  );
+});
+
 test('cp-sync releases GitHub tags from v1.0.6 after its CI and live smoke tests pass', () => {
   assert.equal(policy.excluded['cp-sync'], undefined);
   assert.deepEqual(policy.repositories['cp-sync'], {

@@ -389,7 +389,9 @@
     },
     "agent-skills": {
       "defaultBranch": "main",
-      "requiredChecks": []
+      "requiredChecks": [
+        "validate"
+      ]
     }
   }
 }
