@@ -27,6 +27,16 @@ export function selectReleaseEntries(repository = '') {
   return [entry];
 }
 
+export function githubApiHeaders(token, hasBody = false) {
+  const headers = {
+    Authorization: 'Bearer ' + token,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': API_VERSION
+  };
+  if (hasBody) headers['Content-Type'] = 'application/json';
+  return headers;
+}
+
 class GitHubError extends Error {
   constructor(status, message, path, details = []) {
     super(message);
@@ -54,11 +64,7 @@ async function api(path, options = {}) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const response = await fetch(API + path, {
       method: options.method || 'GET',
-      headers: {
-        Authorization: 'Bearer ' + TOKEN,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28'
-      },
+      headers: githubApiHeaders(TOKEN, options.body !== undefined),
       body: options.body === undefined ? undefined : JSON.stringify(options.body)
     });
     const raw = await response.text();
