@@ -30,6 +30,12 @@ test('only treats an explicit duplicate-ref 422 as a concurrent tag creation', (
 
   assert.equal(isDuplicateGitReferenceError({
     status: 422,
+    message: 'Validation Failed',
+    details: [{ resource: 'Reference', code: 'already_exists', field: 'ref' }]
+  }), true);
+
+  assert.equal(isDuplicateGitReferenceError({
+    status: 422,
     message: 'Reference update failed',
     errors: [{ resource: 'Reference', code: 'invalid', field: 'sha', message: 'Object does not exist' }]
   }), false);
