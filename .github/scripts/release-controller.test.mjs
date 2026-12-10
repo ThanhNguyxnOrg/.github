@@ -2,9 +2,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
+import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, isDuplicateGitReferenceError, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
 import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
 
+
+test('only treats an explicit duplicate-ref 422 as a concurrent tag creation', () => {
+  assert.equal(isDuplicateGitReferenceError({
+    status: 422,
+    message: 'Reference already exists'
+  }), true);
+
+  assert.equal(isDuplicateGitReferenceError({
+    status: 422,
+    message: 'Validation Failed',
+    errors: [{ resource: 'Reference', code: 'already_exists', field: 'ref' }]
+  }), true);
+
+  assert.equal(isDuplicateGitReferenceError({
+    status: 422,
+    message: 'Reference update failed',
+    errors: [{ resource: 'Reference', code: 'invalid', field: 'sha', message: 'Object does not exist' }]
+  }), false);
+
+  assert.equal(isDuplicateGitReferenceError({
+    status: 422,
+    message: 'Protected tag creation is not allowed'
+  }), false);
+
+  assert.equal(isDuplicateGitReferenceError({
+    status: 404,
+    message: 'Not Found'
+  }), false);
+});
 test('routine dependency releases batch from the oldest verified merge and fail open to manual release on uncertainty', async () => {
   const fullName = 'org/project';
   const repo = { full_name: fullName };
