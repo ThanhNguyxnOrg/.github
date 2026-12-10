@@ -36,6 +36,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/javascript.svg",
           "docsUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
           "repos": [
+            "agent-skills",
             "blendops",
             "chromadna",
             "ForgeHelm",
@@ -90,6 +91,17 @@
           "filter": null
         },
         {
+          "id": "gnubash",
+          "name": "Bash",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg",
+          "docsUrl": "https://www.gnu.org/software/bash/",
+          "repos": [
+            "agent-skills",
+            "git-account-switcher"
+          ],
+          "filter": null
+        },
+        {
           "id": "go",
           "name": "Go",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg",
@@ -97,16 +109,6 @@
           "repos": [
             "judgeloom-core",
             "lagvex"
-          ],
-          "filter": null
-        },
-        {
-          "id": "gnubash",
-          "name": "Bash",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg",
-          "docsUrl": "https://www.gnu.org/software/bash/",
-          "repos": [
-            "git-account-switcher"
           ],
           "filter": null
         },
@@ -139,6 +141,16 @@
             "LayoutLingua"
           ],
           "filter": "brightness(1.8) saturate(1.2)"
+        },
+        {
+          "id": "ruby",
+          "name": "Ruby",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/ruby.svg",
+          "docsUrl": "https://www.ruby-lang.org/",
+          "repos": [
+            "agent-skills"
+          ],
+          "filter": null
         }
       ]
     },
@@ -453,6 +465,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claudecode.svg",
           "docsUrl": "https://docs.anthropic.com/en/docs/claude-code",
           "repos": [
+            "agent-skills",
             "blendops",
             "cogmint",
             "Pixelcraft"
@@ -468,6 +481,17 @@
             ".github",
             "ForgeHelm",
             "git-account-switcher"
+          ],
+          "filter": null
+        },
+        {
+          "id": "cursor",
+          "name": "Cursor",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cursor.svg",
+          "docsUrl": "https://cursor.com/",
+          "repos": [
+            "agent-skills",
+            "Pixelcraft"
           ],
           "filter": null
         },
@@ -492,16 +516,6 @@
           "filter": null
         },
         {
-          "id": "cursor",
-          "name": "Cursor",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cursor.svg",
-          "docsUrl": "https://cursor.com/",
-          "repos": [
-            "Pixelcraft"
-          ],
-          "filter": null
-        },
-        {
           "id": "docusaurus",
           "name": "Docusaurus",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docusaurus.svg",
@@ -520,6 +534,16 @@
             "git-account-switcher"
           ],
           "filter": null
+        },
+        {
+          "id": "githubcopilot",
+          "name": "GitHub Copilot",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/githubcopilot.svg",
+          "docsUrl": "https://primer.style/foundations/icons/copilot-24",
+          "repos": [
+            "agent-skills"
+          ],
+          "filter": "invert(1) hue-rotate(180deg)"
         },
         {
           "id": "powershell",

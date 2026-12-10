@@ -9,9 +9,9 @@ The stack reflects what the organization actually ships. Everything below update
 <!-- AUTO-STACK-START -->
 ## By the numbers (live)
 
-- Repositories tracked: 26
-- TypeScript: 8 · JavaScript: 6 · Python: 6 · Rust: 3 · C++: 1 · Go: 1 · PowerShell: 1
-- Top topics: developer-tools, typescript, react, vite, python
+- Repositories tracked: 27
+- TypeScript: 8 · JavaScript: 7 · Python: 6 · Rust: 3 · C++: 1 · Go: 1 · PowerShell: 1
+- Top topics: developer-tools, typescript, react, agent-skills, ai-agents
 <!-- AUTO-STACK-END -->
 
 ---
@@ -24,15 +24,16 @@ The stack reflects what the organization actually ships. Everything below update
 | | Technology | Repositories |
 |---|---|---|
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/typescript.svg" width="40" height="40" alt="TypeScript" /> | TypeScript | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP), [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub), [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa), [chess-on-glass](https://github.com/ThanhNguyxnOrg/chess-on-glass), [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex), [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [StepDSA](https://github.com/ThanhNguyxnOrg/StepDSA), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/javascript.svg" width="40" height="40" alt="JavaScript" /> | JavaScript | [blendops](https://github.com/ThanhNguyxnOrg/blendops), [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/javascript.svg" width="40" height="40" alt="JavaScript" /> | JavaScript | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills), [blendops](https://github.com/ThanhNguyxnOrg/blendops), [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/python.svg" width="40" height="40" alt="Python" /> | Python | [.github](https://github.com/ThanhNguyxnOrg/.github), [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub), [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync), [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/css3.svg" width="40" height="40" alt="CSS" /> | CSS | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/rust.svg" width="40" height="40" alt="Rust" /> | Rust | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg" width="40" height="40" alt="Bash" /> | Bash | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills), [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg" width="40" height="40" alt="Go" /> | Go | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg" width="40" height="40" alt="Bash" /> | Bash | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg" width="40" height="40" alt="C++" /> | C++ | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg" width="40" height="40" alt="HTML5" /> | HTML5 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg" width="40" height="40" alt="LaTeX" /> | LaTeX | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/ruby.svg" width="40" height="40" alt="Ruby" /> | Ruby | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) |
 
 ### Frontend
 
@@ -89,13 +90,14 @@ The stack reflects what the organization actually ships. Everything below update
 
 | | Technology | Repositories |
 |---|---|---|
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claudecode.svg" width="40" height="40" alt="Claude Code" /> | Claude Code | [blendops](https://github.com/ThanhNguyxnOrg/blendops), [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/claudecode.svg" width="40" height="40" alt="Claude Code" /> | Claude Code | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills), [blendops](https://github.com/ThanhNguyxnOrg/blendops), [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/github.svg" width="40" height="40" alt="GitHub" /> | GitHub | [.github](https://github.com/ThanhNguyxnOrg/.github), [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cursor.svg" width="40" height="40" alt="Cursor" /> | Cursor | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills), [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/blender.svg" width="40" height="40" alt="Blender" /> | Blender | [blendops](https://github.com/ThanhNguyxnOrg/blendops) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cmake.svg" width="40" height="40" alt="CMake" /> | CMake | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cursor.svg" width="40" height="40" alt="Cursor" /> | Cursor | [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docusaurus.svg" width="40" height="40" alt="Docusaurus" /> | Docusaurus | [awesome-cert-sherpa](https://github.com/ThanhNguyxnOrg/awesome-cert-sherpa) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/source/git.svg" width="40" height="40" alt="Git" /> | Git | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/githubcopilot.svg" width="40" height="40" alt="GitHub Copilot" /> | GitHub Copilot | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/powershell.svg" width="40" height="40" alt="PowerShell" /> | PowerShell | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
 <!-- AUTO-TECHSTACK-INDEX-END -->
 

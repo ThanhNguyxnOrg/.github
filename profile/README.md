@@ -10,7 +10,7 @@
 
 <!-- AUTO-BADGES-START -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Repositories-26-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 26" />
+  <img src="https://img.shields.io/badge/Repositories-27-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 27" />
   <img src="https://img.shields.io/badge/Stars-20-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 20" />
   <img src="https://img.shields.io/badge/Released%20projects-16-22C55E?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0B1220" alt="Released projects: 16" />
   <img src="https://img.shields.io/badge/Top%20languages-TypeScript%20%C2%B7%20JavaScript%20%C2%B7%20Python%20%C2%B7%20Rust-06B6D4?style=for-the-badge&logo=codeforces&logoColor=white&labelColor=0B1220" alt="Top languages: TypeScript · JavaScript · Python · Rust" />
@@ -45,7 +45,7 @@ An independent technology practice focused on building, exploring, and evolving 
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" />
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-light.svg?sanitize=true" />
-      <img src="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" alt="Tech stack: TypeScript, JavaScript, Python, CSS, Rust, Go, Bash, C++, HTML5, LaTeX, React, Vite, Tailwind CSS, Tauri, Three.js, Electron, Nuxt, Svelte, Vue.js, WebGL, Celery, Django, PostgreSQL, Redis, Model Context Protocol, Claude, Anthropic, DeepSeek, Gemini, AWS, Azure, Docker, GitHub Actions, Google Cloud, Kubernetes, Terraform, Claude Code, GitHub, Blender, CMake, Cursor, Docusaurus, Git, PowerShell" />
+      <img src="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" alt="Tech stack: TypeScript, JavaScript, Python, CSS, Rust, Bash, Go, C++, HTML5, LaTeX, Ruby, React, Vite, Tailwind CSS, Tauri, Three.js, Electron, Nuxt, Svelte, Vue.js, WebGL, Celery, Django, PostgreSQL, Redis, Model Context Protocol, Claude, Anthropic, DeepSeek, Gemini, AWS, Azure, Docker, GitHub Actions, Google Cloud, Kubernetes, Terraform, Claude Code, GitHub, Cursor, Blender, CMake, Docusaurus, Git, GitHub Copilot, PowerShell" />
     </picture>
   </a>
 </p>
