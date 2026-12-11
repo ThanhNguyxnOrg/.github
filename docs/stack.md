@@ -33,7 +33,6 @@ The stack reflects what the organization actually ships. Everything below update
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg" width="40" height="40" alt="C++" /> | C++ | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg" width="40" height="40" alt="HTML5" /> | HTML5 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg" width="40" height="40" alt="LaTeX" /> | LaTeX | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/ruby.svg" width="40" height="40" alt="Ruby" /> | Ruby | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) |
 
 ### Frontend
 

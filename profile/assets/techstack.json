@@ -141,16 +141,6 @@
             "LayoutLingua"
           ],
           "filter": "brightness(1.8) saturate(1.2)"
-        },
-        {
-          "id": "ruby",
-          "name": "Ruby",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/ruby.svg",
-          "docsUrl": "https://www.ruby-lang.org/",
-          "repos": [
-            "agent-skills"
-          ],
-          "filter": null
         }
       ]
     },

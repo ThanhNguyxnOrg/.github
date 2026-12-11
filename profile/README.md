@@ -11,7 +11,7 @@
 <!-- AUTO-BADGES-START -->
 <p align="center">
   <img src="https://img.shields.io/badge/Repositories-27-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 27" />
-  <img src="https://img.shields.io/badge/Stars-20-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 20" />
+  <img src="https://img.shields.io/badge/Stars-21-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 21" />
   <img src="https://img.shields.io/badge/Released%20projects-17-22C55E?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0B1220" alt="Released projects: 17" />
   <img src="https://img.shields.io/badge/Top%20languages-TypeScript%20%C2%B7%20JavaScript%20%C2%B7%20Python%20%C2%B7%20Rust-06B6D4?style=for-the-badge&logo=codeforces&logoColor=white&labelColor=0B1220" alt="Top languages: TypeScript · JavaScript · Python · Rust" />
 </p>
@@ -45,7 +45,7 @@ An independent technology practice focused on building, exploring, and evolving 
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" />
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-light.svg?sanitize=true" />
-      <img src="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" alt="Tech stack: TypeScript, JavaScript, Python, CSS, Rust, Bash, Go, C++, HTML5, LaTeX, Ruby, React, Vite, Tailwind CSS, Tauri, Three.js, Electron, Nuxt, Svelte, Vue.js, WebGL, Celery, Django, PostgreSQL, Redis, Model Context Protocol, Claude, Anthropic, DeepSeek, Gemini, AWS, Azure, Docker, GitHub Actions, Google Cloud, Kubernetes, Terraform, Claude Code, GitHub, Cursor, Blender, CMake, Docusaurus, Git, GitHub Copilot, PowerShell" />
+      <img src="https://raw.githubusercontent.com/ThanhNguyxnOrg/.github/main/profile/assets/techstack-dark.svg?sanitize=true" alt="Tech stack: TypeScript, JavaScript, Python, CSS, Rust, Bash, Go, C++, HTML5, LaTeX, React, Vite, Tailwind CSS, Tauri, Three.js, Electron, Nuxt, Svelte, Vue.js, WebGL, Celery, Django, PostgreSQL, Redis, Model Context Protocol, Claude, Anthropic, DeepSeek, Gemini, AWS, Azure, Docker, GitHub Actions, Google Cloud, Kubernetes, Terraform, Claude Code, GitHub, Cursor, Blender, CMake, Docusaurus, Git, GitHub Copilot, PowerShell" />
     </picture>
   </a>
 </p>
@@ -119,12 +119,12 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
+| [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | <a href="https://github.com/ThanhNguyxnOrg/cp-sync/releases/tag/v1.11.0"><img src="https://img.shields.io/badge/v1.11.0-6366F1?style=flat-square&logo=github" alt="v1.11.0" /></a> | 2026-12-11 |
 | [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/v0.2.2-6366F1?style=flat-square&logo=github" alt="v0.2.2" /></a> | 2026-12-10 |
 | [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) | <a href="https://github.com/ThanhNguyxnOrg/lagvex/releases/tag/v1.10.2"><img src="https://img.shields.io/badge/v1.10.2-6366F1?style=flat-square&logo=github" alt="v1.10.2" /></a> | 2026-12-10 |
 | [blendops](https://github.com/ThanhNguyxnOrg/blendops) | <a href="https://github.com/ThanhNguyxnOrg/blendops/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/v2.0.1-6366F1?style=flat-square&logo=github" alt="v2.0.1" /></a> | 2026-12-10 |
 | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/v0.1.0-6366F1?style=flat-square&logo=github" alt="v0.1.0" /></a> | 2026-12-10 |
 | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.4"><img src="https://img.shields.io/badge/v0.4.4-6366F1?style=flat-square&logo=github" alt="v0.4.4" /></a> | 2026-12-08 |
-| [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | <a href="https://github.com/ThanhNguyxnOrg/Pixelcraft/releases/tag/v0.6.0"><img src="https://img.shields.io/badge/v0.6.0-6366F1?style=flat-square&logo=github" alt="v0.6.0" /></a> | 2026-12-07 |
 <!-- AUTO-RELEASES-END -->
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
