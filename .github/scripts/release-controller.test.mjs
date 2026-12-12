@@ -857,6 +857,7 @@ test('every centrally managed version-file pattern compiles and updates its vers
     'MobiTether/apps/desktop/src-tauri/Cargo.toml': '[package]\nversion = "0.1.0"\n',
     'git-account-switcher/bin/git-account-switcher': 'SCRIPT_VERSION="1.0.0"\n',
     'git-account-switcher/bin/git-account-switcher.ps1': '$SCRIPT_VERSION = "1.0.0"\n',
+    'git-account-switcher/README.md': "The examples pin `v1.0.0`;\n    $tag = 'v1.0.0'\n  tag='v1.0.0'\n",
     'blendops/scripts/install-skills.mjs': "export const INSTALLER_VERSION = '1.0.0';\n"
   };
   for (const [repo, rule] of Object.entries(policy.repositories)) {

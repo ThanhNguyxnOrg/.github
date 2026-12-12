@@ -249,8 +249,10 @@ export function applyVersionFile(file, source, version) {
     return JSON.stringify(parsed, null, 2) + '\n';
   }
   if (file.kind === 'regex') {
-    const expression = new RegExp(file.pattern, 'm');
+    const flags = typeof file.flags === 'string' && file.flags.length ? file.flags : 'm';
+    const expression = new RegExp(file.pattern, flags);
     if (!expression.test(source)) throw new Error('Version pattern did not match ' + file.path);
+    expression.lastIndex = 0;
     const replacement = String(file.replacement).replace(/\{\{version\}\}/g, version);
     return source.replace(expression, replacement);
   }

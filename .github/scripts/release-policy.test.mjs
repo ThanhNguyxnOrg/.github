@@ -168,3 +168,18 @@ test('MobiTether prepares v0.1.0 and leaves publication to the controller', () =
     else assert.equal(updated, source.replace('version = "0.1.0"', 'version = "0.2.0"'));
   }
 });
+
+test('git-account-switcher syncs CLI scripts and pinned README installer tags on release', () => {
+  const rule = policy.repositories['git-account-switcher'];
+  assert.ok(rule, 'git-account-switcher must be enabled in release-policy.json');
+  const fixtures = {
+    'bin/git-account-switcher': 'SCRIPT_VERSION="1.0.1"\n',
+    'bin/git-account-switcher.ps1': '$SCRIPT_VERSION = "1.0.1"\n',
+    'README.md': "The examples pin `v1.0.1`;\n    $tag = 'v1.0.1'\n  tag='v1.0.1'\n"
+  };
+  assert.deepEqual(rule.versionFiles.map(file => file.path).sort(), Object.keys(fixtures).sort());
+  for (const file of rule.versionFiles) {
+    const updated = applyVersionFile(file, fixtures[file.path], '1.1.0');
+    assert.equal(updated, fixtures[file.path].replaceAll('1.0.1', '1.1.0'), file.path);
+  }
+});
