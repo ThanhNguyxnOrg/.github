@@ -119,12 +119,12 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
+| [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | <a href="https://github.com/ThanhNguyxnOrg/git-account-switcher/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/v1.1.0-6366F1?style=flat-square&logo=github" alt="v1.1.0" /></a> | 2026-12-12 |
+| [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/v0.2.0-6366F1?style=flat-square&logo=github" alt="v0.2.0" /></a> | 2026-12-12 |
 | [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | <a href="https://github.com/ThanhNguyxnOrg/cp-sync/releases/tag/v1.11.0"><img src="https://img.shields.io/badge/v1.11.0-6366F1?style=flat-square&logo=github" alt="v1.11.0" /></a> | 2026-12-11 |
 | [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/v0.2.2-6366F1?style=flat-square&logo=github" alt="v0.2.2" /></a> | 2026-12-10 |
 | [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) | <a href="https://github.com/ThanhNguyxnOrg/lagvex/releases/tag/v1.10.2"><img src="https://img.shields.io/badge/v1.10.2-6366F1?style=flat-square&logo=github" alt="v1.10.2" /></a> | 2026-12-10 |
 | [blendops](https://github.com/ThanhNguyxnOrg/blendops) | <a href="https://github.com/ThanhNguyxnOrg/blendops/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/v2.0.1-6366F1?style=flat-square&logo=github" alt="v2.0.1" /></a> | 2026-12-10 |
-| [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/v0.1.0-6366F1?style=flat-square&logo=github" alt="v0.1.0" /></a> | 2026-12-10 |
-| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.4"><img src="https://img.shields.io/badge/v0.4.4-6366F1?style=flat-square&logo=github" alt="v0.4.4" /></a> | 2026-12-08 |
 <!-- AUTO-RELEASES-END -->
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
