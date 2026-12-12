@@ -537,6 +537,13 @@
           "kind": "regex",
           "pattern": "^(\\$SCRIPT_VERSION\\s*=\\s*)\"[^\"]+\"",
           "replacement": "$1\"{{version}}\""
+        },
+        {
+          "path": "README.md",
+          "kind": "regex",
+          "flags": "gm",
+          "pattern": "(The examples pin `v|\\$tag = 'v|tag='v)\\d+\\.\\d+\\.\\d+",
+          "replacement": "$1{{version}}"
         }
       ],
       "changelogPath": "CHANGELOG.md",
