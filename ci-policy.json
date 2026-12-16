@@ -392,6 +392,10 @@
       "requiredChecks": [
         "validate"
       ]
+    },
+    "competitive-programming": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
