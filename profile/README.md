@@ -119,8 +119,8 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
+| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.6"><img src="https://img.shields.io/badge/v0.4.6-6366F1?style=flat-square&logo=github" alt="v0.4.6" /></a> | 2026-12-16 |
 | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/v0.2.1-6366F1?style=flat-square&logo=github" alt="v0.2.1" /></a> | 2026-12-15 |
-| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.5"><img src="https://img.shields.io/badge/v0.4.5-6366F1?style=flat-square&logo=github" alt="v0.4.5" /></a> | 2026-12-14 |
 | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | <a href="https://github.com/ThanhNguyxnOrg/Locsight/releases/tag/v2.2.6"><img src="https://img.shields.io/badge/v2.2.6-6366F1?style=flat-square&logo=github" alt="v2.2.6" /></a> | 2026-12-14 |
 | [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) | <a href="https://github.com/ThanhNguyxnOrg/WriteCanvas/releases/tag/v1.3.5"><img src="https://img.shields.io/badge/v1.3.5-6366F1?style=flat-square&logo=github" alt="v1.3.5" /></a> | 2026-12-14 |
 | [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) | <a href="https://github.com/ThanhNguyxnOrg/lagvex/releases/tag/v1.10.3"><img src="https://img.shields.io/badge/v1.10.3-6366F1?style=flat-square&logo=github" alt="v1.10.3" /></a> | 2026-12-14 |
