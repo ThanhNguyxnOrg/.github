@@ -57,6 +57,7 @@
             ".github",
             "apidex-hub",
             "chromadna",
+            "competitive-programming",
             "cp-sync",
             "judgeloom-core",
             "LayoutLingua"
@@ -102,6 +103,17 @@
           "filter": null
         },
         {
+          "id": "cpp",
+          "name": "C++",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg",
+          "docsUrl": "https://isocpp.org/",
+          "repos": [
+            "ClipForge",
+            "competitive-programming"
+          ],
+          "filter": null
+        },
+        {
           "id": "go",
           "name": "Go",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg",
@@ -109,16 +121,6 @@
           "repos": [
             "judgeloom-core",
             "lagvex"
-          ],
-          "filter": null
-        },
-        {
-          "id": "cpp",
-          "name": "C++",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg",
-          "docsUrl": "https://isocpp.org/",
-          "repos": [
-            "ClipForge"
           ],
           "filter": null
         },

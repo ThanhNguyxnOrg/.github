@@ -6,7 +6,7 @@
 
 <div align="center">
   <img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?label=Followers&style=flat-square" alt="Followers" />
-  <img src="https://img.shields.io/badge/27-Repositories-8A2BE2?style=flat-square" alt="27 repositories" />
+  <img src="https://img.shields.io/badge/28-Repositories-8A2BE2?style=flat-square" alt="28 repositories" />
   <img src="https://img.shields.io/badge/developer--tools-00C853?style=flat-square" alt="developer-tools" />
   <img src="https://img.shields.io/badge/ai--agents-1E90FF?style=flat-square" alt="ai-agents" />
   <img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&label=blendops" alt="blendops stars" />
@@ -34,6 +34,7 @@ Every repository in the organization, auto-updated. The profile page shows the T
 | [chromadna](https://github.com/ThanhNguyxnOrg/chromadna) | Adobe Lightroom / Camera Raw Color DNA Miner, Mathematical Preset Blender, XMP Compiler, 3D LUT... | Python | 3d-lut, adobe-lightroom, agent-skill |
 | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) | Offline audio inspection and batch-processing toolkit (C++23, NASM x86-64 SSE2, CMake, CLI) | C++ | audio, audio-processing, batch-processing |
 | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | Dark-first control plane for Claude Code orchestration. Visual ops surface for agents, skills,... | Rust | agent-orchestration, ai-agents, anthropic |
+| [competitive-programming](https://github.com/ThanhNguyxnOrg/competitive-programming) | Auto-synced archive of accepted competitive programming solutions from LeetCode, Codeforces,... | C++ | algorithms, atcoder, codechef |
 | [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | GitHub Action that syncs your competitive programming submissions from LeetCode, Codeforces,... | Python | algorithms, atcoder, automation |
 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) | ForgeHelm — A powerful Chrome Extension for bulk GitHub repository management. Archive, delete,... | JavaScript | bulk-operations, chrome-extension, developer-tools |
 | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | Fast multi-account Git identity & GitHub CLI switcher. Switch accounts, tokens, commit authors, and... | PowerShell | account-switcher, cross-platform, developer-tools |
