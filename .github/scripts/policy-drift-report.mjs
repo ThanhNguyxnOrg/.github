@@ -30,19 +30,25 @@ async function checkEvidence(request, prefix, branch, includeStatuses, since) {
     .map(run => run.head_sha).filter(Boolean))].slice(0, sampleSize);
   const checkRuns = [];
   const statuses = [];
+  let incomplete = 0;
   for (const sha of heads) {
     const commit = prefix + '/commits/' + encodeURIComponent(sha);
-    const [checks, status] = await Promise.all([
-      request(commit + '/check-runs?per_page=100'),
-      includeStatuses ? request(commit + '/status?per_page=100') : null
-    ]);
-    if (checks.total_count > checks.check_runs.length || status?.total_count > status?.statuses.length) {
-      throw new Error('Check evidence exceeds the per-commit sample limit');
+    try {
+      const [checks, status] = await Promise.all([
+        request(commit + '/check-runs?per_page=100'),
+        includeStatuses ? request(commit + '/status?per_page=100') : null
+      ]);
+      checkRuns.push(...checks.check_runs);
+      statuses.push(...(status?.statuses || []));
+      if (checks.total_count > checks.check_runs.length || status?.total_count > status?.statuses.length) {
+        incomplete++;
+      }
+    } catch (error) {
+      if (error.status !== 404 && error.status !== 422) throw error;
+      incomplete++;
     }
-    checkRuns.push(...checks.check_runs);
-    statuses.push(...(status?.statuses || []));
   }
-  return { heads: heads.length, checkRuns, statuses };
+  return { heads: heads.length, incomplete, checkRuns, statuses };
 }
 
 export async function collectPolicyDrift({
@@ -111,12 +117,15 @@ export async function collectPolicyDrift({
         notes.push('No recent completed runs to compare against required check names.');
         continue;
       }
+      if (evidence.incomplete) {
+        notes.push('Evidence incomplete for ' + evidence.incomplete + ' of ' + evidence.heads + ' sampled commit(s).');
+      }
       for (const entry of checks) {
         const spec = typeof entry === 'string' ? { name: entry } : entry;
         const isStatus = spec.kind === 'status';
         const observed = (isStatus ? evidence.statuses : evidence.checkRuns).some(check =>
           (isStatus ? check.context : check.name) === spec.name && (!spec.appSlug || check.app?.slug === spec.appSlug));
-        if (!observed) {
+        if (!observed && evidence.incomplete < evidence.heads) {
           notes.push('Required ' + (isStatus ? 'status' : 'check') + ' not observed: ' + spec.name
             + (spec.appSlug ? ' (' + spec.appSlug + ')' : '') + ' — ' + evidence.heads + ' sampled commit(s)'
             + (spec.paths?.length || spec.excludePaths?.length ? '; path-scoped' : '') + '.');

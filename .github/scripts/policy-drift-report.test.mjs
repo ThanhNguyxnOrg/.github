@@ -23,6 +23,7 @@ function mockGitHub(repos, routes) {
 test('reports branch and workflow drift, preserves exact check identity and deduplicates sampled commits', async () => {
   const seen = [];
   const run = { head_sha: 'sample', created_at: '2026-04-02T00:00:00Z' };
+  const deleted = { head_sha: 'deleted', created_at: '2026-04-01T00:00:00Z' };
   const fetchImpl = mockGitHub([repository('LayoutLingua', 'trunk')], {
     'LayoutLingua/contents/.github/workflows': query => {
       assert.equal(query.get('ref'), 'trunk');
@@ -32,7 +33,7 @@ test('reports branch and workflow drift, preserves exact check identity and dedu
     'LayoutLingua/actions/runs': query => {
       seen.push(query.get('branch') || query.get('event'));
       assert.equal(query.get('created'), '>=2026-03-06T00:00:00.000Z');
-      return Response.json({ workflow_runs: [run] });
+      return Response.json({ workflow_runs: [run, deleted] });
     },
     'LayoutLingua/commits/sample/check-runs': () => {
       seen.push('commit');
@@ -40,7 +41,8 @@ test('reports branch and workflow drift, preserves exact check identity and dedu
         { name: 'test (macos-15) / Test (macos-15)' },
         { name: 'verify / Node (Ubuntu)' }
       ] });
-    }
+    },
+    'LayoutLingua/commits/deleted/check-runs': () => Response.json({}, { status: 404 })
   });
   const results = await collectPolicyDrift({ token: 'test', fetchImpl, now: new Date('2026-04-05') });
   const layout = results.find(repo => repo.name === 'LayoutLingua');
@@ -49,7 +51,8 @@ test('reports branch and workflow drift, preserves exact check identity and dedu
   assert.match(layout.findings.join('\n'), /Release policy branch main differs from default branch trunk/);
   assert.match(layout.findings.join('\n'), /CI policy workflow path not found.*test\.yml/);
   assert.match(layout.findings.join('\n'), /Release workflow .* was not found/);
-  assert.match(layout.notes.join('\n'), /Required check not observed: test \(macos-latest\).*1 sampled commit\(s\); path-scoped/);
+  assert.match(layout.notes.join('\n'), /Evidence incomplete for 1 of 2 sampled commit/);
+  assert.match(layout.notes.join('\n'), /Required check not observed: test \(macos-latest\).*2 sampled commit\(s\); path-scoped/);
   assert.doesNotMatch(layout.notes.join('\n'), /verify \/ Node/);
 });
 
