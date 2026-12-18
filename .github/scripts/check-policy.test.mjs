@@ -230,10 +230,20 @@ test('apidex-hub site dependency changes require the Website CI build', () => {
       'apis/**',
       'README.md',
       'scripts/parse_readme.py',
-      '.github/workflows/website-ci.yml',
+      '.github/workflows/ci.yml',
       '.github/workflows/deploy-website.yml'
     ]
   });
+});
+
+test('apidex-hub consolidated CI changes require all three CI checks', () => {
+  const checks = getRepositoryProfile('apidex-hub').requiredChecks;
+  const result = evaluateRequiredChecks([], {}, checks, ['.github/workflows/ci.yml']);
+  assert.deepEqual(result.missing.sort(), [
+    'lint',
+    'regression-tests / Python Regression Tests',
+    'website / Website Build',
+  ]);
 });
 
 test('ApiDex confirmed-dead catalog remediation is scoped to bot PRs and required checks', () => {

@@ -34,7 +34,7 @@
           "name": "regression-tests / Python Regression Tests",
           "paths": [
             "scripts/**",
-            ".github/workflows/script-tests.yml"
+            ".github/workflows/ci.yml"
           ]
         },
         {
@@ -42,7 +42,7 @@
           "paths": [
             "**/*.md",
             ".markdownlint.json",
-            ".github/workflows/markdownlint.yml"
+            ".github/workflows/ci.yml"
           ]
         },
         {
@@ -52,7 +52,7 @@
             "apis/**",
             "README.md",
             "scripts/parse_readme.py",
-            ".github/workflows/website-ci.yml",
+            ".github/workflows/ci.yml",
             ".github/workflows/deploy-website.yml"
           ]
         }
