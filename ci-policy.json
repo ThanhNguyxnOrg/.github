@@ -396,6 +396,10 @@
     "competitive-programming": {
       "defaultBranch": "main",
       "requiredChecks": []
+    },
+    "research-paper-writing": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
