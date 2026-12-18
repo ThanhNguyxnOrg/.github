@@ -7,6 +7,11 @@ on:
       - 'scripts/sync-org.py'
       - 'scripts/test_sync_org.py'
       - '.github/workflows/sync-org.yml'
+  pull_request:
+    paths:
+      - 'scripts/sync-org.py'
+      - 'scripts/test_sync_org.py'
+      - '.github/workflows/sync-org.yml'
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -24,6 +29,7 @@ jobs:
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         id: app-token
+        if: github.event_name != 'pull_request'
         with:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
@@ -31,21 +37,24 @@ jobs:
           permission-contents: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.x"
       - name: Test org showcase sync helpers
         run: python -m unittest scripts/test_sync_org.py
       - name: Sync showcase tables
+        if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: python scripts/sync-org.py
       - name: Commit on diff
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "thanhnguyxnagent[bot]"
           git config user.email "296222857+thanhnguyxnagent[bot]@users.noreply.github.com"
           git add profile/README.md profile/assets docs/projects.md docs/stack.md
           git diff --cached --quiet || git commit -m "chore: sync org showcase tables [skip ci]"
       - name: Push
+        if: github.event_name != 'pull_request'
         run: git push
