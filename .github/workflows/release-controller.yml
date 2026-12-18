@@ -64,7 +64,7 @@ jobs:
         uses: ./.github/actions/agent-token
         with:
           profile: release
-          app-id: ${{ vars.BOT_APP_ID }}
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ steps.scope.outputs.repository }}

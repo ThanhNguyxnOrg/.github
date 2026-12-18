@@ -14,7 +14,7 @@ Quick reference for the GitHub Actions secrets configured in [ThanhNguyxnOrg](ht
 
 ## GitHub App
 
-`BOT_PRIVATE_KEY` is the GitHub App private key used with the non-sensitive organization variable `BOT_APP_ID`. Workflows pass the variable as the action's `app-id` input and use this secret as `private-key`; the action creates a temporary installation token for later bot operations. The variable is inventoried in [organization-variables.md](organization-variables.md).
+`BOT_PRIVATE_KEY` is the GitHub App private key used with the non-sensitive organization variable `BOT_APP_CLIENT_ID`. Workflows pass the variable as the action's `client-id` input and use this secret as `private-key`; the action creates a temporary installation token for later bot operations. The variable is inventoried in [organization-variables.md](organization-variables.md).
 
 The organization-wide Agent Controller in [agent-controller.yml](../.github/workflows/agent-controller.yml) uses these credentials for metadata-only triage and safe dependency PR governance. See [Agent automation policy](agent-automation.md) for the decision rules and APIDex exception.
 
