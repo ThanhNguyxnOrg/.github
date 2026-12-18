@@ -25,6 +25,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,7 +34,11 @@ from collections import Counter
 
 API = "https://api.github.com"
 STUDIO = "https://thanhnguyxnorg.github.io/Techstack-Studio"
-CATALOG_URL = f"{STUDIO}/catalog.json"
+STUDIO_REPO_RAW = "https://raw.githubusercontent.com/ThanhNguyxnOrg/Techstack-Studio/main/public"
+CATALOG_URL = f"{STUDIO_REPO_RAW}/catalog.json"
+FETCH_TIMEOUT = 20
+FETCH_ATTEMPTS = 3
+FETCH_RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
 TOP6_START = "<!-- AUTO-TOP6-START -->"
 TOP6_END = "<!-- AUTO-TOP6-END -->"
 FULL_START = "<!-- AUTO-FULL-START -->"
@@ -167,35 +172,78 @@ def fetch_latest_releases(org, repos, token):
     return releases
 
 
+def fetch_bytes(url):
+    """Fetch a Tech Stack Studio asset with bounded retries for transient failures."""
+    for attempt in range(FETCH_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(api_request(url, ""), timeout=FETCH_TIMEOUT) as res:
+                return res.read()
+        except urllib.error.HTTPError as err:
+            if err.code not in FETCH_RETRYABLE_HTTP_CODES or attempt + 1 == FETCH_ATTEMPTS:
+                raise
+            reason = f"HTTP {err.code}"
+        except urllib.error.URLError as err:
+            if attempt + 1 == FETCH_ATTEMPTS:
+                raise
+            reason = str(err.reason)
+
+        delay = 2 ** attempt
+        print(
+            f"::warning::Tech Stack Studio request failed ({reason}); retrying in {delay}s",
+            file=sys.stderr,
+        )
+        time.sleep(delay)
+
+    raise RuntimeError("unreachable")
+
+
+def studio_asset_url(path):
+    """Resolve a catalog asset against the source files in Tech Stack Studio's public directory."""
+    path = urllib.parse.quote(path.lstrip("/"), safe="/")
+    return f"{STUDIO_REPO_RAW}/{path}"
+
+
 def fetch_catalog():
     try:
-        with urllib.request.urlopen(api_request(CATALOG_URL, "")) as res:
-            return json.load(res).get("icons") or []
+        data = json.loads(fetch_bytes(CATALOG_URL).decode("utf-8"))
+        return data.get("icons") or []
     except (urllib.error.URLError, ValueError) as err:
         print(f"::warning::Tech Stack Studio catalog unavailable, keeping the old tech stack: {err}", file=sys.stderr)
         return []
 
 
 def fetch_svg(url):
-    with urllib.request.urlopen(api_request(url, "")) as res:
-        return res.read().decode("utf-8")
+    return fetch_bytes(url).decode("utf-8")
 
 
 def load_icon_svgs(stack, catalog, fetch=fetch_svg):
-    """Return id -> SVG markup: the animated logo, or the static one when the animated SVG is not valid XML."""
+    """Return id -> SVG markup, falling back to the static Tech Stack Studio logo when needed."""
     by_id = {icon["id"]: icon for icon in catalog}
     svgs = {}
     for icon_id in sorted(stack):
         icon = by_id[icon_id]
-        markup = fetch(f"{STUDIO}/{icon['svg']}")
+        source_svg = icon.get("sourceSvg")
+        animated_url = studio_asset_url(icon["svg"])
+        try:
+            markup = fetch(animated_url)
+        except urllib.error.HTTPError as err:
+            if err.code != 404 or not source_svg:
+                raise
+            print(
+                f"::warning::animated logo for {icon_id} is missing; using the static logo",
+                file=sys.stderr,
+            )
+            icon["svg"] = source_svg
+            markup = fetch(studio_asset_url(source_svg))
+
         try:
             ET.fromstring(markup)
         except ET.ParseError:
-            if not icon.get("sourceSvg"):
+            if not source_svg or icon["svg"] == source_svg:
                 continue
             print(f"::warning::animated logo for {icon_id} is not valid SVG; using the static logo", file=sys.stderr)
-            icon["svg"] = icon["sourceSvg"]
-            markup = fetch(f"{STUDIO}/{icon['svg']}")
+            icon["svg"] = source_svg
+            markup = fetch(studio_asset_url(source_svg))
         svgs[icon_id] = markup
     return svgs
 
@@ -204,7 +252,7 @@ def load_icon_tones(stack, catalog, fetch=fetch_svg):
     """Return id -> tone of the static logo, whose flat brand colors show how it reads on a theme."""
     by_id = {icon["id"]: icon for icon in catalog}
     return {
-        icon_id: icon_tone(fetch(f"{STUDIO}/{by_id[icon_id]['sourceSvg']}"))
+        icon_id: icon_tone(fetch(studio_asset_url(by_id[icon_id]["sourceSvg"])))
         for icon_id in sorted(stack)
         if by_id[icon_id].get("sourceSvg")
     }
