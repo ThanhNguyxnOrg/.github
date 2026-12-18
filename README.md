@@ -39,6 +39,7 @@ It keeps the public-facing profile and default documentation clean, organized, a
 - `docs/reusable-workflows.md` → shared CI/release workflow contracts and guidance for platform-specific publishing credentials
 - `scripts/sync-org.py` → auto-syncs the profile badges, animated tech stack (Tech Stack Studio logos), showcase cards, latest releases and docs tables from live org data
 - `.github/workflows/sync-org.yml` → sync job every 6 hours (cron + manual dispatch)
+- `.github/workflows/policy-drift-report.yml` → daily, read-only Actions summary comparing CI and release policy branches and declared workflows with member repositories. Required check names are sampled from recent runs; an unobserved name is not proof of drift. This report does not gate PRs or releases.
 
 ---
 

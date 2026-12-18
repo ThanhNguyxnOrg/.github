@@ -187,7 +187,7 @@ export function loadWorkflowTemplates() {
   ];
 }
 
-function createClient(token, fetchImpl) {
+export function createClient(token, fetchImpl = fetch) {
   async function request(path, options = {}) {
     const response = await fetchImpl(path === '/graphql' ? GRAPHQL_API : API + path, {
       method: options.method || 'GET',

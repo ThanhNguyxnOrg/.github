@@ -1,0 +1,43 @@
+name: Policy Drift Report
+
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: policy-drift-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Checkout central policies
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Create read-only organization token
+        id: inventory
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-actions: read
+          permission-checks: read
+          permission-contents: read
+          permission-statuses: read
+
+      - name: Write policy drift summary
+        if: ${{ !cancelled() && steps.inventory.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ steps.inventory.outputs.token }}
+        run: node .github/scripts/policy-drift-report.mjs
