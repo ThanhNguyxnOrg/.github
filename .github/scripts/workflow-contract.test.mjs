@@ -43,7 +43,7 @@ test('CI tag promotion tests main before atomically promoting ci-v1 and retainin
     assert.ok(workflow.includes("      - '" + path + "'"), path);
   }
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /ref: main/);
+  assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
   const tests = workflow.indexOf('run: node --test .github/scripts/workflow-contract.test.mjs');
   assert.ok(tests > 0 && tests < workflow.indexOf('git tag -fa ci-v1'));
   assert.ok(workflow.includes('immutable="ci-v1-${stamp}-${short}"'));
@@ -61,6 +61,7 @@ test('CI promotion handles first promotion, no-op, and verification failures', (
   const mocks = `
     git() {
       if [[ "$1" == rev-parse ]]; then printf '%s\\n' "$HEAD_SHA";
+      elif [[ "$1" == ls-remote ]]; then printf '%s\\trefs/heads/main\\n' "$HEAD_SHA";
       else
         printf 'git %s\\n' "$*"
         if [[ "$1" == push ]]; then export PROMOTED=true; fi
@@ -87,6 +88,39 @@ test('CI promotion handles first promotion, no-op, and verification failures', (
     });
     assert.equal(result.status, expectedStatus, result.stderr);
     assert.equal(result.stdout.includes('git push --atomic --no-thin'), pushed);
+  }
+});
+
+test('each promotion waits for a same-commit read-only canary and confines rollback to main', () => {
+  for (const [file, family] of [
+    ['ci-tag-promote', 'ci-v1'],
+    ['agent-policy-pin-sync', 'agent-v1'],
+    ['release-tag-promote', 'release-v1']
+  ]) {
+    const workflow = read('.github/workflows/' + file + '.yml');
+    assert.ok(workflow.includes('uses: ./.github/workflows/tag-promotion-canary.yml'));
+    assert.ok(workflow.includes('family: ' + family));
+    assert.match(workflow, /needs: canary[\s\S]+github\.ref == 'refs\/heads\/main'[\s\S]+needs\.canary\.result == 'success'[\s\S]+github\.event_name == 'workflow_dispatch'/);
+    assert.ok(workflow.includes('rollback-moving-tag.sh ' + family + ' "$SNAPSHOT"'));
+    assert.ok(workflow.includes('git push --atomic --no-thin origin "refs/tags/${immutable}" "+refs/tags/' + family + '"'));
+    assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
+  }
+  const canary = read('.github/workflows/tag-promotion-canary.yml');
+  assert.match(canary, /uses: \.\/\.github\/workflows\/ci-node\.yml/);
+  assert.match(canary, /uses: \.\/\.github\/workflows\/ci-python\.yml/);
+  assert.doesNotMatch(canary, /secrets:|:\s+write\b/);
+});
+
+test('each promotion serializes tag updates without replacing a queued rollback', () => {
+  for (const [file, group] of [
+    ['ci-tag-promote', 'ci'],
+    ['agent-policy-pin-sync', 'policy'],
+    ['release-tag-promote', 'release']
+  ]) {
+    const workflow = read('.github/workflows/' + file + '.yml');
+    assert.ok(workflow.includes(
+      'concurrency:\n  group: thanhnguyxnagent-' + group + '-tag-promote\n  cancel-in-progress: false\n  queue: max\n'
+    ));
   }
 });
 
@@ -252,6 +286,9 @@ test('central workflow and action refs use SHAs while member templates use tags'
     if (managedTag.test(ref)) return false;
     if (templateFiles.includes(file)) {
       return ref.startsWith('ThanhNguyxnOrg/.github/') || !/@v\d+$/.test(ref);
+    }
+    if (workflowFiles.includes(file) && /^\.\/\.github\/workflows\/[\w.-]+\.yml$/.test(ref)) {
+      return !workflowFiles.includes(ref.slice(2));
     }
     return !ref.startsWith('./.github/actions/') && !/@[0-9a-f]{40}$/.test(ref);
   });

@@ -8,7 +8,7 @@ name: ThanhNguyxnAgent — Promote worker policy tag
 # with no policy_ref, and the central worker resolves the tag to its commit
 # and verifies it is on main before checking the policy out.
 #
-# This workflow creates NO commits and dispatches NOTHING: a tag move needs
+# This workflow creates no commits and dispatches no member workflows: a tag move needs
 # no onboard commit in any repository. The trigger keeps the Approach 2 paths
 # filter (policy files only, no hourly cron), so showcase syncs and other
 # unrelated pushes never promote the tag. Each promotion also creates an
@@ -36,6 +36,7 @@ on:
       - 'ci-policy.json'
       - 'release-policy.json'
       - '.github/workflows/agent-pr-worker.yml'
+      - '.github/workflows/tag-promotion-canary.yml'
       - '.github/workflows/sync-curated-agent-skills.yml'
       - '.github/workflows/agent-pr-worker-relay.yml'
       - '.github/workflows/release-event-relay.yml'
@@ -43,6 +44,11 @@ on:
       - '.github/scripts/**'
       - '.github/actions/**'
   workflow_dispatch:
+    inputs:
+      rollback_snapshot:
+        description: Retained agent-v1 snapshot to restore instead of promoting.
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -50,9 +56,21 @@ permissions:
 concurrency:
   group: thanhnguyxnagent-policy-tag-promote
   cancel-in-progress: false
+  queue: max
 
 jobs:
+  canary:
+    if: github.ref == 'refs/heads/main' && inputs.rollback_snapshot == ''
+    uses: ./.github/workflows/tag-promotion-canary.yml
+    with:
+      family: agent-v1
+
   promote:
+    needs: canary
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((inputs.rollback_snapshot == '' && needs.canary.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.rollback_snapshot != '' && needs.canary.result == 'skipped'))
     name: Promote agent-v1 tag to main HEAD
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -64,23 +82,39 @@ jobs:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: .github
           permission-contents: write
 
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           token: ${{ steps.promote.outputs.token }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Run central policy regression tests
+        if: inputs.rollback_snapshot == ''
         run: node --test .github/scripts/agent-skills-sync-contract.test.mjs .github/scripts/agent-controller.test.mjs .github/scripts/agent-onboard.test.mjs .github/scripts/check-policy.test.mjs .github/scripts/stale-controller.test.mjs .github/scripts/release-assets.test.mjs .github/scripts/release-assets-publish.test.mjs .github/scripts/release-notes.test.mjs .github/scripts/release-event.test.mjs .github/scripts/release-controller.test.mjs .github/scripts/release-policy.test.mjs
 
+      - name: Restore an immutable snapshot
+        if: inputs.rollback_snapshot != ''
+        env:
+          GH_TOKEN: ${{ steps.promote.outputs.token }}
+          SNAPSHOT: ${{ inputs.rollback_snapshot }}
+        run: bash .github/scripts/rollback-moving-tag.sh agent-v1 "$SNAPSHOT"
+
       - name: Promote agent-v1 tag to HEAD
+        if: inputs.rollback_snapshot == ''
         env:
           GH_TOKEN: ${{ steps.promote.outputs.token }}
         run: |
           set -euo pipefail
           head="$(git rev-parse HEAD)"
+          latest="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "${head}" != "${latest}" ]]; then
+            echo "::error::Candidate is no longer main HEAD; dispatch a fresh promotion."
+            exit 1
+          fi
           short="${head:0:7}"
           stamp="$(date -u +%Y%m%d-%H%M)"
           immutable="agent-v1-${stamp}-${short}"
@@ -106,7 +140,7 @@ jobs:
           # raced: the second thin pack could delta against the just-created
           # immutable tag object before the server replicated it, which the
           # remote rejected as "missing necessary objects".
-          git push --no-thin --force origin "refs/tags/${immutable}" "refs/tags/agent-v1"
+          git push --atomic --no-thin origin "refs/tags/${immutable}" "+refs/tags/agent-v1"
           # Verify both tags resolve to HEAD (via the API, which
           # dereferences annotated tags). Fail closed on any mismatch.
           for ref in agent-v1 "${immutable}"; do
@@ -119,6 +153,7 @@ jobs:
           echo "[tag-promote] agent-v1 -> ${head} (immutable record: ${immutable})"
 
       - name: Prune old immutable policy tags (keep newest 20)
+        if: inputs.rollback_snapshot == ''
         env:
           GH_TOKEN: ${{ steps.promote.outputs.token }}
         run: |

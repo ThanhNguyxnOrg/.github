@@ -5,7 +5,7 @@ name: ThanhNguyxnAgent — Promote CI tag
 # change, while third-party refs stay SHA-pinned inside .github.
 # uses: ThanhNguyxnOrg/.github/.github/workflows/ci-node.yml@ci-v1
 #
-# This workflow creates NO commits and dispatches NOTHING: a tag move needs
+# This workflow creates no commits and dispatches no member workflows: a tag move needs
 # no pin commit in any repository. The trigger keeps a paths filter (CI
 # files only, no hourly cron), so showcase syncs and other unrelated pushes
 # never promote the tag. Each promotion also creates an immutable tag
@@ -33,7 +33,14 @@ on:
       - '.github/workflows/publish-npm.yml'
       - 'ci-policy.json'
       - '.github/workflows/ci-tag-promote.yml'
+      - '.github/workflows/tag-promotion-canary.yml'
+      - '.github/scripts/rollback-moving-tag.sh'
   workflow_dispatch:
+    inputs:
+      rollback_snapshot:
+        description: Retained ci-v1 snapshot to restore instead of promoting.
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -41,9 +48,21 @@ permissions:
 concurrency:
   group: thanhnguyxnagent-ci-tag-promote
   cancel-in-progress: false
+  queue: max
 
 jobs:
+  canary:
+    if: github.ref == 'refs/heads/main' && inputs.rollback_snapshot == ''
+    uses: ./.github/workflows/tag-promotion-canary.yml
+    with:
+      family: ci-v1
+
   promote:
+    needs: canary
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((inputs.rollback_snapshot == '' && needs.canary.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.rollback_snapshot != '' && needs.canary.result == 'skipped'))
     name: Promote ci-v1 tag to main HEAD
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -55,24 +74,39 @@ jobs:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: .github
           permission-contents: write
 
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           token: ${{ steps.promote.outputs.token }}
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Run CI workflow contract tests
+        if: inputs.rollback_snapshot == ''
         run: node --test .github/scripts/workflow-contract.test.mjs
 
+      - name: Restore an immutable snapshot
+        if: inputs.rollback_snapshot != ''
+        env:
+          GH_TOKEN: ${{ steps.promote.outputs.token }}
+          SNAPSHOT: ${{ inputs.rollback_snapshot }}
+        run: bash .github/scripts/rollback-moving-tag.sh ci-v1 "$SNAPSHOT"
+
       - name: Promote ci-v1 tag to HEAD
+        if: inputs.rollback_snapshot == ''
         env:
           GH_TOKEN: ${{ steps.promote.outputs.token }}
         run: |
           set -euo pipefail
           head="$(git rev-parse HEAD)"
+          latest="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "${head}" != "${latest}" ]]; then
+            echo "::error::Candidate is no longer main HEAD; dispatch a fresh promotion."
+            exit 1
+          fi
           short="${head:0:7}"
           stamp="$(date -u +%Y%m%d-%H%M)"
           immutable="ci-v1-${stamp}-${short}"
@@ -112,6 +146,7 @@ jobs:
           echo "[tag-promote] ci-v1 -> ${head} (immutable record: ${immutable})"
 
       - name: Prune old immutable CI tags (keep newest 20)
+        if: inputs.rollback_snapshot == ''
         env:
           GH_TOKEN: ${{ steps.promote.outputs.token }}
         run: |

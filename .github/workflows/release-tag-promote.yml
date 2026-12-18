@@ -8,7 +8,7 @@ name: ThanhNguyxnAgent — Promote release tag
 # and the internal agent-release-assets action follows agent-v1, so neither
 # member callers nor the central publisher need action-pin update commits.
 #
-# This workflow creates NO commits and dispatches NOTHING: a tag move needs
+# This workflow creates no commits and dispatches no member workflows: a tag move needs
 # no pin commit in any repository. The trigger keeps a paths filter (release
 # files only, no hourly cron), so showcase syncs and other unrelated pushes
 # never promote the tag. Each promotion also creates an immutable tag
@@ -40,7 +40,14 @@ on:
       - '.github/actions/agent-release-assets/**'
       - '.github/scripts/release-assets*.test.mjs'
       - '.github/workflows/release-tag-promote.yml'
+      - '.github/workflows/tag-promotion-canary.yml'
+      - '.github/scripts/rollback-moving-tag.sh'
   workflow_dispatch:
+    inputs:
+      rollback_snapshot:
+        description: Retained release-v1 snapshot to restore instead of promoting.
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -48,9 +55,21 @@ permissions:
 concurrency:
   group: thanhnguyxnagent-release-tag-promote
   cancel-in-progress: false
+  queue: max
 
 jobs:
+  canary:
+    if: github.ref == 'refs/heads/main' && inputs.rollback_snapshot == ''
+    uses: ./.github/workflows/tag-promotion-canary.yml
+    with:
+      family: release-v1
+
   promote:
+    needs: canary
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((inputs.rollback_snapshot == '' && needs.canary.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.rollback_snapshot != '' && needs.canary.result == 'skipped'))
     name: Promote release-v1 tag to main HEAD
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -62,23 +81,39 @@ jobs:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: .github
           permission-contents: write
 
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           token: ${{ steps.promote.outputs.token }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Run release regression tests
+        if: inputs.rollback_snapshot == ''
         run: node --test .github/scripts/release-assets.test.mjs .github/scripts/release-assets-publish.test.mjs
 
+      - name: Restore an immutable snapshot
+        if: inputs.rollback_snapshot != ''
+        env:
+          GH_TOKEN: ${{ steps.promote.outputs.token }}
+          SNAPSHOT: ${{ inputs.rollback_snapshot }}
+        run: bash .github/scripts/rollback-moving-tag.sh release-v1 "$SNAPSHOT"
+
       - name: Promote release-v1 tag to HEAD
+        if: inputs.rollback_snapshot == ''
         env:
           GH_TOKEN: ${{ steps.promote.outputs.token }}
         run: |
           set -euo pipefail
           head="$(git rev-parse HEAD)"
+          latest="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "${head}" != "${latest}" ]]; then
+            echo "::error::Candidate is no longer main HEAD; dispatch a fresh promotion."
+            exit 1
+          fi
           short="${head:0:7}"
           stamp="$(date -u +%Y%m%d-%H%M)"
           immutable="release-v1-${stamp}-${short}"
@@ -104,7 +139,7 @@ jobs:
           # raced: the second thin pack could delta against the just-created
           # immutable tag object before the server replicated it, which the
           # remote rejected as "missing necessary objects".
-          git push --no-thin --force origin "refs/tags/${immutable}" "refs/tags/release-v1"
+          git push --atomic --no-thin origin "refs/tags/${immutable}" "+refs/tags/release-v1"
           # Verify both tags resolve to HEAD (via the API, which
           # dereferences annotated tags). Fail closed on any mismatch.
           for ref in release-v1 "${immutable}"; do
@@ -117,6 +152,7 @@ jobs:
           echo "[tag-promote] release-v1 -> ${head} (immutable record: ${immutable})"
 
       - name: Prune old immutable release tags (keep newest 20)
+        if: inputs.rollback_snapshot == ''
         env:
           GH_TOKEN: ${{ steps.promote.outputs.token }}
         run: |
