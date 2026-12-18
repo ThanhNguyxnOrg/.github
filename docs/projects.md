@@ -6,7 +6,7 @@
 
 <div align="center">
   <img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?label=Followers&style=flat-square" alt="Followers" />
-  <img src="https://img.shields.io/badge/28-Repositories-8A2BE2?style=flat-square" alt="28 repositories" />
+  <img src="https://img.shields.io/badge/29-Repositories-8A2BE2?style=flat-square" alt="29 repositories" />
   <img src="https://img.shields.io/badge/developer--tools-00C853?style=flat-square" alt="developer-tools" />
   <img src="https://img.shields.io/badge/ai--agents-1E90FF?style=flat-square" alt="ai-agents" />
   <img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&label=blendops" alt="blendops stars" />
@@ -43,6 +43,7 @@ Every repository in the organization, auto-updated. The profile page shows the T
 | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | Blazing-fast codebase health, security, and refactoring hotspot analyzer built with Rust and Tauri... | TypeScript | code-analysis, developer-tools, metrics |
 | [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | Local-first Android & iOS app testing and debugging workbench with a unified Rust CLI, MCP server,... | Rust | android, cross-platform, developer-tools |
 | [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | Portable Agent Skills for distinctive, evidence-verified UI and rigorous UX across every frontend... | JavaScript | accessibility, agent-skills, claude-code |
+| [research-paper-writing](https://github.com/ThanhNguyxnOrg/research-paper-writing) | Evidence-grounded Agent Skill for planning, drafting, revising, reviewing, and preparing scholarly... | Python | academic-writing, agent-skills, claude-code |
 | [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge) | Static auditing engine and leaderboard platform for agentic process instructions using a strict... | TypeScript | agent-skills, ai-agents, developer-tools |
 | [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio) | Compose, customize, and export animated SVG technology stacks for GitHub READMEs, portfolios, and... | JavaScript | animated-svg, developer-tools, github-readme |
 | [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) | Interactive 3D showcase and engineering index for ThanhNguyxnOrg — developer tools, AI workflows,... | TypeScript | developer-tools, github-pages, open-source |

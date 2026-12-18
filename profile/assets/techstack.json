@@ -37,6 +37,7 @@
           "docsUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
           "repos": [
             "agent-skills",
+            "apidex-hub",
             "blendops",
             "chromadna",
             "ForgeHelm",
@@ -60,7 +61,8 @@
             "competitive-programming",
             "cp-sync",
             "judgeloom-core",
-            "LayoutLingua"
+            "LayoutLingua",
+            "research-paper-writing"
           ],
           "filter": null
         },
@@ -125,6 +127,17 @@
           "filter": null
         },
         {
+          "id": "latex",
+          "name": "LaTeX",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg",
+          "docsUrl": "https://www.latex-project.org/",
+          "repos": [
+            "LayoutLingua",
+            "research-paper-writing"
+          ],
+          "filter": "brightness(1.8) saturate(1.2)"
+        },
+        {
           "id": "html5",
           "name": "HTML5",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg",
@@ -133,16 +146,6 @@
             "ForgeHelm"
           ],
           "filter": null
-        },
-        {
-          "id": "latex",
-          "name": "LaTeX",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg",
-          "docsUrl": "https://www.latex-project.org/",
-          "repos": [
-            "LayoutLingua"
-          ],
-          "filter": "brightness(1.8) saturate(1.2)"
         }
       ]
     },
@@ -460,7 +463,8 @@
             "agent-skills",
             "blendops",
             "cogmint",
-            "Pixelcraft"
+            "Pixelcraft",
+            "research-paper-writing"
           ],
           "filter": null
         },
