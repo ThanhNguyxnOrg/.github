@@ -198,7 +198,7 @@ test('only explicitly mapped release workflows opt into dispatch recovery', () =
   assert.deepEqual(mapped, [
     ['LayoutLingua', 'test (ubuntu-latest) / Test (ubuntu-latest)', 'test.yml'],
     ['LayoutLingua', 'test (windows-latest) / Test (windows-latest)', 'test.yml'],
-    ['LayoutLingua', 'test (macos-latest) / Test (macos-latest)', 'test.yml'],
+    ['LayoutLingua', 'test (macos-15) / Test (macos-15)', 'test.yml'],
     ['LayoutLingua', 'verify / Node (Ubuntu)', 'node.yml'],
     ['Pixelcraft', 'skills (18)', 'validate.yml'],
     ['Pixelcraft', 'skills (24)', 'validate.yml'],

@@ -162,7 +162,7 @@
           ]
         },
         {
-          "name": "test (macos-latest) / Test (macos-latest)",
+          "name": "test (macos-15) / Test (macos-15)",
           "workflow": "test.yml",
           "paths": [
             "layoutlingua/**",

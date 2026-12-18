@@ -184,7 +184,7 @@ test('CI profiles match the real project gates and quarantine known failing or o
     [
       'test (ubuntu-latest) / Test (ubuntu-latest)',
       'test (windows-latest) / Test (windows-latest)',
-      'test (macos-latest) / Test (macos-latest)',
+      'test (macos-15) / Test (macos-15)',
       'verify / Node (Ubuntu)',
     ],
   );
