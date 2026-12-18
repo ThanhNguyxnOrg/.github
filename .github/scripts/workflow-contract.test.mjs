@@ -111,6 +111,19 @@ test('each promotion waits for a same-commit read-only canary and confines rollb
   assert.doesNotMatch(canary, /secrets:|:\s+write\b/);
 });
 
+test('each promotion serializes tag updates without replacing a queued rollback', () => {
+  for (const [file, group] of [
+    ['ci-tag-promote', 'ci'],
+    ['agent-policy-pin-sync', 'policy'],
+    ['release-tag-promote', 'release']
+  ]) {
+    const workflow = read('.github/workflows/' + file + '.yml');
+    assert.ok(workflow.includes(
+      'concurrency:\n  group: thanhnguyxnagent-' + group + '-tag-promote\n  cancel-in-progress: false\n  queue: max\n'
+    ));
+  }
+});
+
 test('CI snapshot pruning handles empty listings and failed deletions without touching the moving tag', () => {
   const workflow = read('.github/workflows/ci-tag-promote.yml');
   const script = workflow.split('      - name: Prune old immutable CI tags (keep newest 20)\n')[1]

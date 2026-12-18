@@ -48,6 +48,7 @@ permissions:
 concurrency:
   group: thanhnguyxnagent-ci-tag-promote
   cancel-in-progress: false
+  queue: max
 
 jobs:
   canary:
