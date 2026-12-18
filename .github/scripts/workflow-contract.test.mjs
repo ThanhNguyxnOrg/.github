@@ -383,12 +383,29 @@ test('central token callers use the Client ID and preserve compatibility across 
   for (const file of ['agent-controller.yml', 'agent-pr-worker.yml', 'release-publish.yml']) {
     assert.ok(read('.github/workflows/' + file).includes(client + '\n          ' + legacy), file);
   }
+});
+
+test('agent-token omits the deprecated input when a Client ID is present', () => {
   const composite = read('.github/actions/agent-token/action.yml');
-  const profiles = composite.split('uses: actions/create-github-app-token@').slice(1);
-  assert.equal(profiles.length, 5);
+  const steps = composite.split(/(?=^ {4}- name: )/m)
+    .filter(step => step.includes('uses: actions/create-github-app-token@'));
+  const profiles = ['content', 'issues', 'remediation', 'release', 'read'];
+  assert.equal(steps.length, profiles.length * 2);
   for (const profile of profiles) {
-    assert.ok(profile.includes('client-id: ${{ inputs.client-id }}'));
-    assert.ok(profile.includes("app-id: ${{ !inputs.client-id && inputs.app-id || '' }}"));
+    const modern = steps.find(step => step.includes('id: ' + profile + '\n'));
+    const fallback = steps.find(step => step.includes('id: ' + profile + '-legacy\n'));
+    assert.ok(modern && fallback, profile);
+    assert.ok(modern.includes("if: inputs.profile == '" + profile + "' && inputs.client-id != ''"));
+    assert.ok(fallback.includes("if: inputs.profile == '" + profile + "' && inputs.client-id == ''"));
+    assert.ok(modern.includes('client-id: ${{ inputs.client-id }}'));
+    assert.doesNotMatch(modern, /^\s+app-id:/m);
+    assert.ok(fallback.includes('app-id: ${{ inputs.app-id }}'));
+    assert.doesNotMatch(fallback, /^\s+client-id:/m);
+    const sharedInputs = step => step.split('      with:\n')[1].trimEnd()
+      .replace(/^ {8}(?:client-id|app-id):.*\n/m, '');
+    assert.equal(sharedInputs(modern), sharedInputs(fallback), profile);
+    assert.match(composite, new RegExp('steps\\.' + profile + '\\.outputs\\.token'));
+    assert.match(composite, new RegExp('steps\\.' + profile + '-legacy\\.outputs\\.token'));
   }
 });
 
