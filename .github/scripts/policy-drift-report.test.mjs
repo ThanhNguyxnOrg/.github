@@ -74,3 +74,12 @@ test('distinguishes status contexts, inaccessible evidence and archived reposito
   assert.match(results.find(repo => repo.name === 'LayoutLingua').notes[0], /not visible/);
   assert.match(renderPolicyDrift(results), /Drift findings: 0\./);
 });
+
+test('CI changed-path filters do not declare workflow files that must exist', async () => {
+  const fetchImpl = mockGitHub([repository('apidex-hub')], {
+    'apidex-hub/contents/.github/workflows': [{ type: 'file', path: '.github/workflows/ci.yml' }],
+    'apidex-hub/actions/runs': { workflow_runs: [] }
+  });
+  const results = await collectPolicyDrift({ token: 'test', fetchImpl });
+  assert.deepEqual(results.find(repo => repo.name === 'apidex-hub').findings, []);
+});

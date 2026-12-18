@@ -15,7 +15,7 @@ function requiredWorkflowPaths(checks) {
     const explicit = check.workflow && (check.workflow.startsWith('.github/workflows/')
       ? check.workflow
       : '.github/workflows/' + check.workflow);
-    return [explicit, ...(check.paths || [])].filter(path => path && workflowPath.test(path));
+    return [explicit].filter(path => path && workflowPath.test(path));
   }));
 }
 
