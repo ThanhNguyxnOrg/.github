@@ -52,6 +52,7 @@ jobs:
         uses: ThanhNguyxnOrg/.github/.github/actions/agent-token@agent-v1
         with:
           profile: content
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
 

@@ -31,7 +31,7 @@ jobs:
         id: app-token
         if: github.event_name != 'pull_request'
         with:
-          app-id: ${{ vars.BOT_APP_ID }}
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           permission-contents: write

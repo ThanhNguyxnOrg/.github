@@ -205,10 +205,10 @@ test('all shared CI workflows expose the same baseline controls', () => {
     const runSteps = [...workflow.matchAll(/^ {8}run:/gm)].length;
     const workingDirectorySteps = [...workflow.matchAll(/^ {8}working-directory: \$\{\{ inputs\.working_directory \}\}$/gm)].length;
     assert.equal(workingDirectorySteps, runSteps, file + ' must apply working_directory on every run step');
-    const expectedTimeout = file === 'ci-node.yml' ? 20 : 360;
+    const expectedTimeout = { 'ci-node.yml': 20, 'ci-python.yml': 360, 'ci-go.yml': 30, 'ci-cmake.yml': 60 }[file];
     const timeoutMatch = workflow.match(/timeout_minutes:\s*\n(?:[^\n]*\n){0,3}\s+default:\s*(\d+)/);
     assert.ok(timeoutMatch, file + ' must declare a timeout default');
-    assert.equal(Number(timeoutMatch[1]), expectedTimeout, file + ' must preserve its prior timeout default');
+    assert.equal(Number(timeoutMatch[1]), expectedTimeout, file + ' must use its workflow-specific timeout default');
   }
 });
 
@@ -361,15 +361,35 @@ test('the central .github repository uses a self-hosted PR signal and relay with
   assert.doesNotMatch(signal, /^  pull_request(?:_target)?:/m);
   assert.match(signal, /types: \[completed\]/);
   assert.match(signal, /permissions:\s*\{\}/);
-  assert.doesNotMatch(signal, /BOT_PRIVATE_KEY|BOT_APP_ID|actions\/checkout/);
+  assert.doesNotMatch(signal, /BOT_PRIVATE_KEY|BOT_APP_(?:CLIENT_)?ID|actions\/checkout/);
   assert.match(worker, /workflow_run:/);
   assert.match(worker, /ThanhNguyxnAgent PR Event Worker/);
 });
 
-test('stale controller uses the numeric organization App ID through app-id, not client-id', () => {
-  const workflow = read('.github/workflows/stale.yml');
-  assert.match(workflow, /app-id:\s*\$\{\{\s*vars\.BOT_APP_ID\s*\}\}/);
-  assert.doesNotMatch(workflow, /client-id:\s*\$\{\{\s*vars\.BOT_APP_ID\s*\}\}/);
+test('central token callers use the Client ID and preserve compatibility across tag rollbacks', () => {
+  const client = 'client-id: ${{ vars.BOT_APP_CLIENT_ID }}';
+  const legacy = 'app-id: ${{ vars.BOT_APP_ID }}';
+  for (const dir of ['.github/workflows', '.github/templates']) {
+    for (const file of fs.readdirSync(dir).filter(file => file.endsWith('.yml'))) {
+      const workflow = read(dir + '/' + file);
+      for (const step of workflow.split(/(?=^ {6}- )/m)) {
+        if (step.includes('uses: actions/create-github-app-token@')) {
+          assert.ok(step.includes(client), file);
+          assert.ok(!step.includes(legacy), file);
+        }
+      }
+    }
+  }
+  for (const file of ['agent-controller.yml', 'agent-pr-worker.yml', 'release-publish.yml']) {
+    assert.ok(read('.github/workflows/' + file).includes(client + '\n          ' + legacy), file);
+  }
+  const composite = read('.github/actions/agent-token/action.yml');
+  const profiles = composite.split('uses: actions/create-github-app-token@').slice(1);
+  assert.equal(profiles.length, 5);
+  for (const profile of profiles) {
+    assert.ok(profile.includes('client-id: ${{ inputs.client-id }}'));
+    assert.ok(profile.includes("app-id: ${{ !inputs.client-id && inputs.app-id || '' }}"));
+  }
 });
 
 test('release wakes come from the managed relay and use the same queue as scheduled reconciliation', () => {

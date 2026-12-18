@@ -9,7 +9,7 @@ The organization keeps repeated automation primitives in `.github`. Project repo
 - Keep project-specific compiler, dependency, signing, packaging, and platform-matrix steps in the project adapter. A Qt/MSVC/CMake app, a Tauri app, a Go CLI, and an Electron app do not share the same build commands.
 - Member repositories call shared `ci-*.yml` and `publish-npm.yml` workflows via `@ci-v1`, `release-publish.yml` via `@release-v1`, and Agent composite actions via `@agent-v1`. Tag promotions avoid per-repository pin-update commits.
 - Member repositories use major tags for third-party actions (for example `actions/checkout@v7`). Third-party dependencies stay SHA-pinned inside the central `.github` repository; its own Agent composite actions follow `@agent-v1`, just like member callers. Central Dependabot checks GitHub Actions monthly in one `*` group, with a seven-day cooldown and at most one open PR.
-- For Agent automation, do not pass all repository secrets to a called workflow. `BOT_APP_ID` is read directly from the organization `vars` context; only `BOT_PRIVATE_KEY` is declared and passed through `workflow_call.secrets`.
+- For Agent automation, do not pass all repository secrets to a called workflow. `BOT_APP_CLIENT_ID` is read directly from the organization `vars` context; only `BOT_PRIVATE_KEY` is declared and passed through `workflow_call.secrets`.
 - For third-party publishing, consult both [organization-secrets.md](organization-secrets.md) and [organization-variables.md](organization-variables.md). npm uses the shared `publish-npm.yml` contract below; keep other platform-specific publishing in the project adapter until at least two repositories share the same build/publish contract. Declare each required credential explicitly under `workflow_call.secrets`; never use `secrets: inherit`.
 - The Agent-token action scopes tokens to the calling repository by default. Do not set `owner` without a repository allowlist unless organization-wide access is specifically required.
 - Every automated write must use the GitHub App installation token. The default `GITHUB_TOKEN` is read-only in project workflows and must not be used for bot commits, comments, tags, release edits, or package-registry writes.
@@ -18,10 +18,11 @@ The organization keeps repeated automation primitives in `.github`. Project repo
 
 Configure the shared GitHub App identity at organization scope:
 
-- `BOT_APP_ID`: Organization Actions **variable** containing the numeric GitHub App ID.
+- `BOT_APP_CLIENT_ID`: Available to all organization repositories. Only repositories granted `BOT_PRIVATE_KEY` can use it to mint tokens.
+- `BOT_APP_ID`: Keep available to legacy callers and older shared snapshots.
 - `BOT_PRIVATE_KEY`: Organization Actions **secret** containing the GitHub App private key.
 
-These are configured once at organization scope; do not create a different copy in each repository. The reusable workflow reads `vars.BOT_APP_ID` directly and declares only the private key as a secret. A caller therefore passes only:
+These are configured once at organization scope; do not create a different copy in each repository. The reusable workflow reads `vars.BOT_APP_CLIENT_ID` directly and declares only the private key as a secret. A caller therefore passes only:
 
 ```yaml
 secrets:
@@ -29,6 +30,8 @@ secrets:
 ```
 
 The App installation must have only the repository permissions required by the workflows. Token profiles in `.github/actions/agent-token` request narrow permissions. Installation tokens expire after one hour, so mint them inside the job that performs the write.
+
+Keep `BOT_APP_ID` available while existing callers and retained snapshots still use it. Central callers that can load an older copy of the token action pass the legacy App ID alongside the preferred Client ID so independent tag promotions and rollbacks continue to work.
 
 For Git commits, use `.github/actions/agent-git-identity` and check out the repository with the same installation token. This sets both author and committer to `ThanhNguyxnAgent[bot]`; the token determines the actor for the push/API operation. Setting the Git name alone does not authenticate a push as the Agent.
 
@@ -40,7 +43,7 @@ steps:
     id: agent
     with:
       profile: content
-      app-id: ${{ vars.BOT_APP_ID }}
+      client-id: ${{ vars.BOT_APP_CLIENT_ID }}
       private-key: ${{ secrets.BOT_PRIVATE_KEY }}
   - uses: actions/checkout@v7
     with:
@@ -132,7 +135,7 @@ To roll back, open the matching promotion workflow (CI tag, worker policy tag, o
 
 For path-filtered release checks, a `ci-policy.json` required-check object can set `workflow: "node.yml"` (or another member workflow filename). That caller must accept input-free `workflow_dispatch` and emit the same check names without PR-only event guards. When current default-branch HEAD has only missing required checks, the Release Controller dispatches mapped callers on that branch, deduplicated by workflow and existing dispatch runs for that HEAD, and waits for success. Missing unmapped checks, failures, pending runs and dispatch errors remain fail-closed; older prepared SHAs are not dispatched.
 
-- `ci-node.yml`, `ci-python.yml`, `ci-go.yml`, and `ci-cmake.yml` share the optional baseline inputs `job_name`, `runner`, `timeout_minutes`, `fetch_depth`, `working_directory`, `artifact_name`, `artifact_path`, and `artifact_retention_days`. Defaults preserve existing check names and timeout behavior: Node remains 20 minutes; Python, Go, and CMake default to 360 minutes (the prior GitHub-hosted job limit). Callers may lower the timeout explicitly. Each workflow retains ecosystem-specific setup and commands, supports explicit Node versions or version files and lockfile-aware caching, and applies `working_directory` on each `run` step because GitHub does not allow expressions in `defaults.run`.
+- `ci-node.yml`, `ci-python.yml`, `ci-go.yml`, and `ci-cmake.yml` share the optional baseline inputs `job_name`, `runner`, `timeout_minutes`, `fetch_depth`, `working_directory`, `artifact_name`, `artifact_path`, and `artifact_retention_days`. Default job limits are 20 minutes for Node, 360 for Python, 30 for Go, and 60 for CMake. Go and CMake use lower limits to bound stalled dependency setup, builds, or tests; callers can override `timeout_minutes` for longer builds. Each workflow retains ecosystem-specific setup and commands, supports explicit Node versions or version files and lockfile-aware caching, and applies `working_directory` on each `run` step because GitHub does not allow expressions in `defaults.run`.
 - `ci-python.yml`: Python setup, pip caching, dependency installation, lint, typecheck, test, build, and optional CI artifact upload.
 - `ci-go.yml`: Go setup, module caching, optional lint-tool installation and lint command, test, vet, build, and optional CI artifact upload.
 - `ci-cmake.yml`: CMake configure, build, test, optional system dependencies, and optional CI artifact upload; use custom project adapters for extra Qt/MSVC/NASM or other system requirements.

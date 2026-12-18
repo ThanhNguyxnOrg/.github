@@ -14,7 +14,7 @@ on:
       timeout_minutes:
         description: Maximum job runtime.
         required: false
-        default: 360
+        default: 30
         type: number
       fetch_depth:
         description: Git history depth for checkout; use 0 for full history.

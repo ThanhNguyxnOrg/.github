@@ -47,8 +47,8 @@ test('draft PRs and locked issues are exempt from stale handling', () => {
   assert.equal(staleDecision({...old,locked:true},null,now),'exempt');
 });
 
-test('stale workflow passes the numeric BOT_APP_ID through app-id, not client-id', () => {
+test('stale workflow uses the organization App Client ID', () => {
   const workflow = fs.readFileSync(new URL('../workflows/stale.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /app-id:\s*\$\{\{\s*vars\.BOT_APP_ID\s*\}\}/);
-  assert.doesNotMatch(workflow, /client-id:\s*\$\{\{\s*vars\.BOT_APP_ID\s*\}\}/);
+  assert.match(workflow, /client-id:\s*\$\{\{\s*vars\.BOT_APP_CLIENT_ID\s*\}\}/);
+  assert.doesNotMatch(workflow, /app-id:|BOT_APP_ID/);
 });

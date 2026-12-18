@@ -4,9 +4,12 @@ inputs:
   profile:
     description: "Permission profile: content, issues, remediation, release, or read."
     required: true
+  client-id:
+    description: GitHub App Client ID (organization variable BOT_APP_CLIENT_ID).
+    required: false
   app-id:
-    description: Numeric GitHub App ID (organization variable BOT_APP_ID).
-    required: true
+    description: Legacy numeric GitHub App ID for existing callers.
+    required: false
   private-key:
     description: GitHub App private key (organization secret BOT_PRIVATE_KEY).
     required: true
@@ -39,7 +42,8 @@ runs:
       if: inputs.profile == 'content'
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
       with:
-        app-id: ${{ inputs.app-id }}
+        client-id: ${{ inputs.client-id }}
+        app-id: ${{ !inputs.client-id && inputs.app-id || '' }}
         private-key: ${{ inputs.private-key }}
         owner: ${{ inputs.owner }}
         repositories: ${{ inputs.repositories }}
@@ -49,7 +53,8 @@ runs:
       if: inputs.profile == 'issues'
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
       with:
-        app-id: ${{ inputs.app-id }}
+        client-id: ${{ inputs.client-id }}
+        app-id: ${{ !inputs.client-id && inputs.app-id || '' }}
         private-key: ${{ inputs.private-key }}
         owner: ${{ inputs.owner }}
         repositories: ${{ inputs.repositories }}
@@ -64,7 +69,8 @@ runs:
       if: inputs.profile == 'remediation'
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
       with:
-        app-id: ${{ inputs.app-id }}
+        client-id: ${{ inputs.client-id }}
+        app-id: ${{ !inputs.client-id && inputs.app-id || '' }}
         private-key: ${{ inputs.private-key }}
         owner: ${{ inputs.owner }}
         repositories: ${{ inputs.repositories }}
@@ -80,7 +86,8 @@ runs:
       if: inputs.profile == 'release'
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
       with:
-        app-id: ${{ inputs.app-id }}
+        client-id: ${{ inputs.client-id }}
+        app-id: ${{ !inputs.client-id && inputs.app-id || '' }}
         private-key: ${{ inputs.private-key }}
         owner: ${{ inputs.owner }}
         repositories: ${{ inputs.repositories }}
@@ -95,7 +102,8 @@ runs:
       if: inputs.profile == 'read'
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
       with:
-        app-id: ${{ inputs.app-id }}
+        client-id: ${{ inputs.client-id }}
+        app-id: ${{ !inputs.client-id && inputs.app-id || '' }}
         private-key: ${{ inputs.private-key }}
         owner: ${{ inputs.owner }}
         repositories: ${{ inputs.repositories }}
