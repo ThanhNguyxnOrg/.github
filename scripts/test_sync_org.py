@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import tempfile
 import json
 import unittest
@@ -28,6 +29,38 @@ class SyncOrgTests(unittest.TestCase):
         with patch.object(sync_org, "api_get", return_value=(payload, None)):
             repos = sync_org.fetch_repos("ThanhNguyxnOrg", "token")
         self.assertEqual([repo["name"] for repo in repos], ["active", "legacy-default"])
+
+    def test_studio_assets_resolve_to_the_techstack_repository(self) -> None:
+        self.assertEqual(
+            sync_org.CATALOG_URL,
+            f"{sync_org.STUDIO_REPO_RAW}/catalog.json",
+        )
+        self.assertEqual(
+            sync_org.studio_asset_url("icons/animated/react.svg"),
+            f"{sync_org.STUDIO_REPO_RAW}/icons/animated/react.svg",
+        )
+
+    def test_fetch_bytes_retries_transient_http_errors(self) -> None:
+        unavailable = urllib.error.HTTPError("url", 503, "Service Unavailable", {}, None)
+        response = io.BytesIO(b"<svg/>")
+        with patch.object(
+            sync_org.urllib.request,
+            "urlopen",
+            side_effect=[unavailable, response],
+        ) as urlopen, patch.object(sync_org.time, "sleep") as sleep:
+            self.assertEqual(sync_org.fetch_bytes("https://example.test/icon.svg"), b"<svg/>")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(1)
+
+    def test_fetch_bytes_does_not_retry_not_found(self) -> None:
+        missing = urllib.error.HTTPError("url", 404, "Not Found", {}, None)
+        with patch.object(sync_org.urllib.request, "urlopen", side_effect=missing) as urlopen, patch.object(
+            sync_org.time, "sleep"
+        ) as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                sync_org.fetch_bytes("https://example.test/icon.svg")
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
 
     def test_clean_protects_markdown_table_cells(self) -> None:
         self.assertEqual(sync_org.clean("alpha | beta\nline two"), "alpha / beta line two")
@@ -83,6 +116,29 @@ class SyncOrgTests(unittest.TestCase):
         self.assertEqual(by_id["react"]["svg"], "icons/source/react.svg")
         self.assertEqual(by_id["go"]["svg"], "icons/animated/go.svg")
         self.assertEqual(svgs["react"], good)
+
+    def test_missing_animated_logo_falls_back_to_static_source(self) -> None:
+        icon = dict(self.CATALOG[0], sourceSvg="icons/source/typescript.svg")
+        missing = urllib.error.HTTPError("url", 404, "Not Found", {}, None)
+        good = '<svg xmlns="http://www.w3.org/2000/svg"><path fill="#3178C6"/></svg>'
+        requested = []
+
+        def fetch(url: str) -> str:
+            requested.append(url)
+            if url.endswith("/icons/animated/typescript.svg"):
+                raise missing
+            return good
+
+        svgs = sync_org.load_icon_svgs({"typescript": ["web"]}, [icon], fetch=fetch)
+        self.assertEqual(svgs["typescript"], good)
+        self.assertEqual(icon["svg"], "icons/source/typescript.svg")
+        self.assertEqual(
+            requested,
+            [
+                sync_org.studio_asset_url("icons/animated/typescript.svg"),
+                sync_org.studio_asset_url("icons/source/typescript.svg"),
+            ],
+        )
 
     def test_icon_tone_flags_logos_unreadable_on_a_theme(self) -> None:
         self.assertEqual(sync_org.icon_tone('<path fill="#000000"/><path style="fill:#111"/>'), "dark")
