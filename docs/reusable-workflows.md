@@ -120,7 +120,15 @@ jobs:
       test_command: npm test
 ```
 
-Use `ci-python.yml@ci-v1`, `ci-go.yml@ci-v1`, or `ci-cmake.yml@ci-v1` with ecosystem-specific inputs for other projects. The `ci-tag-promote.yml` workflow tests CI contracts before promoting `ci-v1` from `main`, records an immutable `ci-v1-<UTC stamp>-<short SHA>` snapshot, verifies both tags, and retains the newest 20 snapshots. Roll back by moving `ci-v1` to a retained snapshot's commit. Like `agent-v1` and `release-v1`, `ci-v1` needs a repository tag ruleset restricting updates/deletion to the ThanhNguyxnAgent App as bypass actor, with no human bypass. Configure that ruleset before member repositories adopt the tag. Agent composite actions already participate in `agent-v1` promotion through the `.github/actions/**` path trigger.
+Use `ci-python.yml@ci-v1`, `ci-go.yml@ci-v1`, or `ci-cmake.yml@ci-v1` with ecosystem-specific inputs for other projects.
+
+### Shared tag promotion and rollback
+
+Each promotion workflow first runs an isolated canary against the candidate commit on `main`. The CI canary calls that commit's Node workflow on Linux and Windows and Python workflow on Linux. Agent and release canaries exercise policy reconciliation and release asset handling in tests without live writes. No member repository caller, npm package, or live release is modified by the canary. This is a smoke gate, not an end-to-end test of every member repository or toolchain.
+
+Only a successful canary permits promotion. If `main` has advanced by the time the candidate is ready, run promotion again from `main`. Promotion records an immutable `<family>-<UTC stamp>-<short SHA>` snapshot, verifies both refs, and retains the newest 20 snapshots per family. Protect all three moving tags with rulesets that restrict updates and deletion to the ThanhNguyxnAgent App as bypass actor, with no human bypass.
+
+To roll back, open the matching promotion workflow (CI tag, worker policy tag, or release tag), choose **Run workflow** on `main`, and enter the full retained snapshot name in `rollback_snapshot`. The workflow verifies that the snapshot belongs to that family and points to a commit on `main`, moves only the moving tag, and confirms its SHA. A later successful promotion can advance the tag again; land a fix or revert before resuming promotion if needed. The release publisher's asset action follows `agent-v1`, so a `release-v1` rollback does not roll back that action.
 
 For path-filtered release checks, a `ci-policy.json` required-check object can set `workflow: "node.yml"` (or another member workflow filename). That caller must accept input-free `workflow_dispatch` and emit the same check names without PR-only event guards. When current default-branch HEAD has only missing required checks, the Release Controller dispatches mapped callers on that branch, deduplicated by workflow and existing dispatch runs for that HEAD, and waits for success. Missing unmapped checks, failures, pending runs and dispatch errors remain fail-closed; older prepared SHAs are not dispatched.
 

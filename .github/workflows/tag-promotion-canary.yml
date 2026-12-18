@@ -1,0 +1,52 @@
+name: Shared tag canary
+
+on:
+  workflow_call:
+    inputs:
+      family:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ci-node:
+    if: inputs.family == 'ci-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, windows-latest]
+    uses: ./.github/workflows/ci-node.yml
+    with:
+      runner: ${{ matrix.runner }}
+      timeout_minutes: 10
+      cache: ""
+      install_dependencies: false
+      test_command: node --test .github/scripts/check-policy.test.mjs
+
+  ci-python:
+    if: inputs.family == 'ci-v1'
+    uses: ./.github/workflows/ci-python.yml
+    with:
+      timeout_minutes: 10
+      cache: ""
+      install_command: ""
+      test_command: python -m unittest scripts/test_sync_org.py
+
+  agent-and-release:
+    if: inputs.family == 'agent-v1' || inputs.family == 'release-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test candidate policy and release asset handling without live writes
+        run: >-
+          node --test
+          .github/scripts/agent-controller.test.mjs
+          .github/scripts/release-controller.test.mjs
+          .github/scripts/release-assets.test.mjs
+          .github/scripts/release-assets-publish.test.mjs
+          .github/scripts/tag-rollback.test.mjs
