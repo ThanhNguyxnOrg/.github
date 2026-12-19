@@ -950,6 +950,20 @@ export function parseReleasePrMarker(body) {
   return match ? { base: match[1], version: match[2] } : null;
 }
 
+async function resolveLandedReleaseSha(fullName, branch, sha, version, commits) {
+  const repository = fullName.toLowerCase();
+  const pulls = await api('/repos/' + fullName + '/commits/' + sha + '/pulls');
+  for (const pr of pulls) {
+    if (!pr.merged_at || pr.base?.ref !== branch || pr.base.repo?.full_name?.toLowerCase() !== repository ||
+        pr.head?.ref !== RELEASE_BRANCH || pr.head.repo?.full_name?.toLowerCase() !== repository ||
+        parseReleasePrMarker(pr.body)?.version !== version || !isGitObjectId(pr.merge_commit_sha)) continue;
+    const landed = commits.find(commit => commit.sha === pr.merge_commit_sha);
+    if (landed && (landed.sha === sha ||
+        (pr.head.sha === sha && landed.parents?.some(parent => parent.sha === sha)))) return landed.sha;
+  }
+  return sha;
+}
+
 function matchesReleaseCommit(commit, headSha, subject) {
   return commit?.parents?.length === 1 && commit.parents[0].sha === headSha &&
     String(commit.message || '').split('\n')[0] === subject;
@@ -1245,12 +1259,13 @@ async function reconcileRepository(repoName, rule) {
     await cleanupReleaseBranch(fullName, branch);
     const version = releaseIntent(pending.commit.message, rule.mode);
     const tag = makeTagName(version);
-    const { state } = await checkState(fullName, pending.sha, repoName, changedFiles, headSha, branch);
+    const releaseSha = await resolveLandedReleaseSha(fullName, branch, pending.sha, version, commits);
+    const { state } = await checkState(fullName, releaseSha, repoName, changedFiles, headSha, branch);
     if (state !== 'success') {
       // Failed or missing checks on an old prepared commit can stall releases
       // after CI changes. A fresh prepared commit must still pass its own checks.
       const reprepare = await shouldReprepareRelease(
-        state, pending.sha, headSha, async () => (await checkState(fullName, headSha, repoName, changedFiles, headSha, branch)).state
+        state, releaseSha, headSha, async () => (await checkState(fullName, headSha, repoName, changedFiles, headSha, branch)).state
       );
       if (!reprepare) {
         console.log('[release-wait]', fullName, tag, '— CI state is ' + state);
@@ -1272,12 +1287,12 @@ async function reconcileRepository(repoName, rule) {
         return;
       }
       const notes = 'Re-declared at ' + headSha.slice(0, 12) + ' after prepared commit ' +
-        pending.sha.slice(0, 12) + ' had required checks in state ' + state + '.\n\n' +
+        releaseSha.slice(0, 12) + ' had required checks in state ' + state + '.\n\n' +
         makeReleaseNotes(commits, fullName);
-      await prepareReleaseCommit(fullName, branch, headSha, targetVersion, notes, rule, pending.sha);
+      await prepareReleaseCommit(fullName, branch, headSha, targetVersion, notes, rule, releaseSha);
       return;
     }
-    const preparedRelease = await ensureDraftRelease(fullName, repoName, tag, version, pending.sha, rule);
+    const preparedRelease = await ensureDraftRelease(fullName, repoName, tag, version, releaseSha, rule);
     if (!rule.releaseWorkflowName) {
       // Source-only releases have no build matrix or asset manifest to wait for.
       // Publish the exact verified draft returned by ensureDraftRelease rather than

@@ -605,6 +605,154 @@ test('re-prepares a release with missing or failed checks only at a newer verifi
 
 const policy = JSON.parse(fs.readFileSync(new URL('../../release-policy.json', import.meta.url), 'utf8'));
 
+const releaseRepo = 'ThanhNguyxnOrg/LayoutLingua';
+const previousReleaseSha = 'a'.repeat(40);
+const innerReleaseSha = 'b'.repeat(40);
+const landedReleaseSha = 'c'.repeat(40);
+const unrelatedHeadSha = 'd'.repeat(40);
+const mergedReleasePr = {
+  merged_at: '2026-12-19T04:40:14Z',
+  base: { ref: 'main', repo: { full_name: releaseRepo } },
+  head: { ref: RELEASE_BRANCH, sha: innerReleaseSha, repo: { full_name: releaseRepo } },
+  body: releasePrMarker(previousReleaseSha, '2.0.4'),
+  merge_commit_sha: landedReleaseSha
+};
+
+function releaseReconciliationApi(t, {
+  head = landedReleaseSha, landedState = 'success', innerState = 'missing',
+  pulls = [mergedReleasePr], squash = false, openPulls = [], pullLookupStatus = 200
+} = {}) {
+  const pendingSha = squash ? landedReleaseSha : innerReleaseSha;
+  const decl = { sha: pendingSha, commit: { message: squash ? 'release: v2.0.4 (#99)' : 'release: v2.0.4' } };
+  const landed = {
+    sha: landedReleaseSha, commit: { message: 'Merge pull request #99' },
+    parents: [{ sha: previousReleaseSha }, { sha: innerReleaseSha }]
+  };
+  const commits = squash ? [decl] : [decl, landed];
+  if (head !== landedReleaseSha) commits.push({
+    sha: head, commit: { message: 'fix: unrelated follow-up' }, parents: [{ sha: landedReleaseSha }]
+  });
+  const checks = {
+    [innerReleaseSha]: innerState,
+    [landedReleaseSha]: landedState,
+    [unrelatedHeadSha]: 'success'
+  };
+  const checkNames = [
+    'test (ubuntu-latest) / Test (ubuntu-latest)', 'test (windows-latest) / Test (windows-latest)',
+    'test (macos-latest) / Test (macos-latest)', 'verify / Node (Ubuntu)'
+  ];
+  const request = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const prefix = 'https://api.github.com/repos/' + releaseRepo;
+    assert.ok(url.startsWith(prefix), url);
+    const route = url.slice(prefix.length);
+    const method = options.method;
+    if (!route) return Response.json({ default_branch: 'main' });
+    if (route === '/git/ref/heads/main') return Response.json({ object: { sha: head } });
+    if (route === '/git/matching-refs/tags/v') return Response.json([{ ref: 'refs/tags/v2.0.3' }]);
+    if (route === '/compare/v2.0.3...' + policy.repositories.LayoutLingua.baselineSha) return Response.json({ status: 'behind' });
+    if (route === '/compare/v2.0.3...' + head) return Response.json({
+      commits, total_commits: commits.length, files: [{ filename: 'layoutlingua/_version.py' }, { filename: 'package.json' }]
+    });
+    if (route.startsWith('/pulls?state=open')) return Response.json(openPulls);
+    if (route === '/git/refs/heads/' + RELEASE_BRANCH && method === 'DELETE') return new Response(null, { status: 204 });
+    if (route === '/commits/' + pendingSha + '/pulls') return Response.json(pulls, { status: pullLookupStatus });
+    const check = route.match(/^\/commits\/([^/]+)\/check-runs\?per_page=100$/);
+    if (check) {
+      const state = checks[check[1]];
+      assert.ok(state, route);
+      return Response.json({ check_runs: state === 'missing' ? [] : checkNames.map(name => ({
+        name, status: state === 'pending' ? 'in_progress' : 'completed', conclusion: state
+      })) });
+    }
+    if (route.endsWith('/status')) return Response.json({ statuses: [] });
+    if (route.startsWith('/contents/CHANGELOG.md?ref=')) return Response.json({
+      encoding: 'base64', content: Buffer.from('## [2.0.4]\n\nRelease notes\n').toString('base64')
+    });
+    if (route.startsWith('/releases?')) return Response.json([]);
+    if (route === '/tags?per_page=100&page=1') return Response.json([{ name: 'v2.0.3', commit: { sha: previousReleaseSha } }]);
+    if (route.startsWith('/compare/' + previousReleaseSha + '...')) return Response.json({ status: 'ahead', total_commits: 1, commits: [decl] });
+    if (route === '/git/ref/tags/v2.0.4' || route === '/releases/tags/v2.0.4') return Response.json({}, { status: 404 });
+    if (route === '/git/refs' && method === 'POST') return Response.json({});
+    if (route === '/releases' && method === 'POST') return Response.json({ ...JSON.parse(options.body), html_url: 'draft-url' });
+    assert.fail('Unexpected request: ' + method + ' ' + route);
+  });
+  return () => request.mock.calls.map(({ arguments: [url, options] }) => ({
+    route: url.slice(('https://api.github.com/repos/' + releaseRepo).length),
+    method: options.method, body: options.body && JSON.parse(options.body)
+  }));
+}
+
+test('release reconciliation uses the verified landed release PR commit', async t => {
+  const testEnv = { GH_TOKEN: 'test-token', GITHUB_API_URL: 'https://api.github.com', ORG: 'ThanhNguyxnOrg' };
+  const previousEnv = Object.fromEntries(Object.keys(testEnv).map(key => [key, process.env[key]]));
+  let runReleaseController;
+  try {
+    Object.assign(process.env, testEnv);
+    ({ runReleaseController } = await import('./release-controller.mjs?reconciliation-test'));
+  } finally {
+    for (const [key, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+  const reconcile = () => runReleaseController('LayoutLingua', undefined, async () => {});
+  const checkedShas = calls => calls.filter(call => call.route.includes('/check-runs?')).map(call => call.route.split('/')[2]);
+  const writes = calls => calls.filter(call => call.method !== 'GET' && call.method !== 'DELETE');
+
+  for (const [name, config] of [
+    ['no-diff release PR with an unchecked inner commit and green merge commit', {}],
+    ['release PR whose merge commit is behind unrelated main HEAD', { head: unrelatedHeadSha, openPulls: [{ number: 100 }] }],
+    ['squash-merged release PR whose landed commit carries the release subject', { squash: true }]
+  ]) {
+    await t.test(name, async sub => {
+      const calls = releaseReconciliationApi(sub, config);
+      await reconcile();
+      assert.deepEqual(checkedShas(calls()), [landedReleaseSha]);
+      assert.deepEqual(writes(calls()).map(call => call.route), ['/git/refs', '/releases']);
+      assert.deepEqual(writes(calls())[0].body, { ref: 'refs/tags/v2.0.4', sha: landedReleaseSha });
+      assert.equal(writes(calls())[1].body.target_commitish, landedReleaseSha);
+      if (config.openPulls) assert.ok(calls().every(call => call.method !== 'DELETE'));
+    });
+  }
+
+  for (const [reason, pulls] of [
+    ['absent', []],
+    ['unmerged', [{ ...mergedReleasePr, merged_at: null }]],
+    ['wrong base branch', [{ ...mergedReleasePr, base: { ...mergedReleasePr.base, ref: 'other' } }]],
+    ['wrong base repository', [{ ...mergedReleasePr, base: { ...mergedReleasePr.base, repo: { full_name: 'other/LayoutLingua' } } }]],
+    ['wrong release branch', [{ ...mergedReleasePr, head: { ...mergedReleasePr.head, ref: 'other' } }]],
+    ['fork release branch', [{ ...mergedReleasePr, head: { ...mergedReleasePr.head, repo: { full_name: 'other/LayoutLingua' } } }]],
+    ['missing marker', [{ ...mergedReleasePr, body: null }]],
+    ['wrong version marker', [{ ...mergedReleasePr, body: releasePrMarker(previousReleaseSha, '2.0.5') }]],
+    ['wrong PR head SHA', [{ ...mergedReleasePr, head: { ...mergedReleasePr.head, sha: unrelatedHeadSha } }]],
+    ['merge SHA outside compared history', [{ ...mergedReleasePr, merge_commit_sha: 'e'.repeat(40) }]],
+    ['unrelated HEAD claimed as merge SHA', [{ ...mergedReleasePr, merge_commit_sha: unrelatedHeadSha }]]
+  ]) {
+    await t.test('does not use green HEAD when PR evidence is ' + reason, async sub => {
+      const calls = releaseReconciliationApi(sub, { pulls, head: unrelatedHeadSha, innerState: 'pending' });
+      await reconcile();
+      assert.deepEqual(checkedShas(calls()), [innerReleaseSha]);
+      assert.deepEqual(writes(calls()), []);
+    });
+  }
+
+  for (const landedState of ['pending', 'failure']) {
+    await t.test('waits for ' + landedState + ' landed checks instead of using green inner checks', async sub => {
+      const calls = releaseReconciliationApi(sub, { landedState, innerState: 'success' });
+      await reconcile();
+      assert.deepEqual(checkedShas(calls()), [landedReleaseSha]);
+      assert.deepEqual(writes(calls()), []);
+    });
+  }
+
+  await t.test('fails closed when the PR lookup errors', async sub => {
+    const calls = releaseReconciliationApi(sub, { pullLookupStatus: 403 });
+    await assert.rejects(reconcile(), /Release reconciliation was incomplete: LayoutLingua: GitHub API request failed/);
+    assert.deepEqual(checkedShas(calls()), []);
+    assert.deepEqual(writes(calls()), []);
+  });
+});
+
 test('release commit reuses the parent tree when the prepared files are already current', async () => {
   const request = test.mock.fn(async path => {
     if (path.endsWith('/commits/current')) return { tree: { sha: 'existing-tree' } };
