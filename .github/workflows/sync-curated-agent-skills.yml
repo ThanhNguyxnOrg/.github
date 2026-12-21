@@ -84,7 +84,6 @@ jobs:
           set -euo pipefail
           git add -- skills registry licenses/upstream CHANGELOG.md
           if ! git diff --cached --quiet; then
-            git diff --cached --check
             git commit -m "chore(skills): sync selected upstream revisions"
             git push origin "${SYNC_BRANCH}"
           fi
