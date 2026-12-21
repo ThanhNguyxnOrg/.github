@@ -119,12 +119,12 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
-| [blendops](https://github.com/ThanhNguyxnOrg/blendops) | <a href="https://github.com/ThanhNguyxnOrg/blendops/releases/tag/v2.0.3"><img src="https://img.shields.io/badge/v2.0.3-6366F1?style=flat-square&logo=github" alt="v2.0.3" /></a> | 2026-12-19 |
-| [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | <a href="https://github.com/ThanhNguyxnOrg/LayoutLingua/releases/tag/v2.0.4"><img src="https://img.shields.io/badge/v2.0.4-6366F1?style=flat-square&logo=github" alt="v2.0.4" /></a> | 2026-12-19 |
-| [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | <a href="https://github.com/ThanhNguyxnOrg/MobiTether/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-17 |
-| [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | <a href="https://github.com/ThanhNguyxnOrg/cogmint/releases/tag/v0.4.6"><img src="https://img.shields.io/badge/v0.4.6-6366F1?style=flat-square&logo=github" alt="v0.4.6" /></a> | 2026-12-16 |
-| [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/v0.2.1-6366F1?style=flat-square&logo=github" alt="v0.2.1" /></a> | 2026-12-15 |
-| [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | <a href="https://github.com/ThanhNguyxnOrg/Locsight/releases/tag/v2.2.6"><img src="https://img.shields.io/badge/v2.2.6-6366F1?style=flat-square&logo=github" alt="v2.2.6" /></a> | 2026-12-14 |
+| [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/v0.2.2-6366F1?style=flat-square&logo=github" alt="v0.2.2" /></a> | 2026-12-21 |
+| [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | <a href="https://github.com/ThanhNguyxnOrg/Locsight/releases/tag/v2.2.7"><img src="https://img.shields.io/badge/v2.2.7-6366F1?style=flat-square&logo=github" alt="v2.2.7" /></a> | 2026-12-21 |
+| [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) | <a href="https://github.com/ThanhNguyxnOrg/lagvex/releases/tag/v1.10.4"><img src="https://img.shields.io/badge/v1.10.4-6366F1?style=flat-square&logo=github" alt="v1.10.4" /></a> | 2026-12-21 |
+| [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) | <a href="https://github.com/ThanhNguyxnOrg/judgeloom-core/releases/tag/v0.1.6"><img src="https://img.shields.io/badge/v0.1.6-6366F1?style=flat-square&logo=github" alt="v0.1.6" /></a> | 2026-12-21 |
+| [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) | <a href="https://github.com/ThanhNguyxnOrg/WriteCanvas/releases/tag/v1.3.6"><img src="https://img.shields.io/badge/v1.3.6-6366F1?style=flat-square&logo=github" alt="v1.3.6" /></a> | 2026-12-21 |
+| [blendops](https://github.com/ThanhNguyxnOrg/blendops) | <a href="https://github.com/ThanhNguyxnOrg/blendops/releases/tag/v2.0.4"><img src="https://img.shields.io/badge/v2.0.4-6366F1?style=flat-square&logo=github" alt="v2.0.4" /></a> | 2026-12-21 |
 <!-- AUTO-RELEASES-END -->
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
