@@ -11,7 +11,7 @@
 <!-- AUTO-BADGES-START -->
 <p align="center">
   <img src="https://img.shields.io/badge/Repositories-29-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 29" />
-  <img src="https://img.shields.io/badge/Stars-20-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 20" />
+  <img src="https://img.shields.io/badge/Stars-21-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 21" />
   <img src="https://img.shields.io/badge/Released%20projects-17-22C55E?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0B1220" alt="Released projects: 17" />
   <img src="https://img.shields.io/badge/Top%20languages-TypeScript%20%C2%B7%20JavaScript%20%C2%B7%20Python%20%C2%B7%20Rust-06B6D4?style=for-the-badge&logo=codeforces&logoColor=white&labelColor=0B1220" alt="Top languages: TypeScript · JavaScript · Python · Rust" />
 </p>
