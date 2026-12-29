@@ -139,6 +139,7 @@ Practical, understandable, reusable, documented — built step by step. More: [d
 
 <div align="center">
   <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Website-thanhnguyxnorg.github.io-F59E0B?style=for-the-badge&labelColor=0B1220" alt="Website" /></a>
+  <a href="https://www.linkedin.com/in/thanhnguyxn/"><img src="https://img.shields.io/badge/LinkedIn-thanhnguyxn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&labelColor=0B1220" alt="LinkedIn" /></a>
   <a href="https://github.com/ThanhNguyxnOrg/.github"><img src="https://img.shields.io/badge/Docs-Community_Files-3B82F6?style=for-the-badge&labelColor=0B1220" alt="Docs" /></a>
   <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SUPPORT.md"><img src="https://img.shields.io/badge/Support-Best_Effort-0EA5E9?style=for-the-badge&labelColor=0B1220" alt="Support" /></a>
   <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/Security-Report_Responsibly-DC2626?style=for-the-badge&labelColor=0B1220" alt="Security" /></a>

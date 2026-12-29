@@ -33,7 +33,8 @@ Because of that, security support may vary between repositories.
 
 If you discover a security issue:
 
-- for sensitive reports, open a private security advisory: https://github.com/ThanhNguyxnOrg/.github/security/advisories/new
+- open a private security advisory in the **affected repository** (**Security → Advisories → Report a vulnerability**)
+- if the affected repository does not have private vulnerability reporting enabled (or the issue affects the org as a whole), use the org fallback: https://github.com/ThanhNguyxnOrg/.github/security/advisories/new
 - please avoid publishing exploit details immediately
 - provide a clear summary of the issue
 - mention the affected repository
