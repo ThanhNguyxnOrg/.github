@@ -1010,6 +1010,7 @@ test('every centrally managed version-file pattern compiles and updates its vers
 
     'research-paper-writing/SKILL.md': 'metadata:\n  version: "0.2.0"\n',
 
+    'agent-method-kit/CHANGELOG.md': '# Changelog\n\n## 0.1.0 - 2026-12-30\n',
     'research-paper-writing/README.md': 'Version `0.2.0`.\n'
   };
   for (const [repo, rule] of Object.entries(policy.repositories)) {
