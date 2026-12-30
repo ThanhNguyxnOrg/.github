@@ -43,6 +43,7 @@
             "ForgeHelm",
             "lumeo",
             "Pixelcraft",
+            "research-paper-writing",
             "SkillGauge",
             "Techstack-Studio",
             "WriteCanvas"
@@ -56,10 +57,12 @@
           "docsUrl": "https://www.python.org/",
           "repos": [
             ".github",
+            "agent-method-kit",
             "apidex-hub",
             "chromadna",
             "competitive-programming",
             "cp-sync",
+            "CyberCore",
             "judgeloom-core",
             "LayoutLingua",
             "research-paper-writing"
@@ -328,6 +331,7 @@
           "docsUrl": "https://modelcontextprotocol.io/",
           "repos": [
             "chromadna",
+            "CyberCore",
             "MobiTether",
             "SkillGauge"
           ],
