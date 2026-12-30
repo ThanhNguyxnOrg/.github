@@ -675,6 +675,31 @@
       ],
       "changelogPath": "CHANGELOG.md",
       "requireSuccessfulChecks": true
+    },
+    "agent-method-kit": {
+      "branch": "main",
+      "mode": "tag",
+      "baselineSha": "51798887a3d752f76a33a18a3c34d1071dac0c2e",
+      "initialVersion": "0.1.0",
+      "versionFiles": [
+        {
+          "path": "package.json",
+          "kind": "json",
+          "jsonPaths": [
+            [
+              "version"
+            ]
+          ]
+        },
+        {
+          "path": "CHANGELOG.md",
+          "kind": "regex",
+          "pattern": "^(## )\\d+\\.\\d+\\.\\d+( - )",
+          "replacement": "$1{{version}}$2"
+        }
+      ],
+      "changelogPath": "CHANGELOG.md",
+      "requireSuccessfulChecks": true
     }
   },
   "excluded": {
@@ -691,7 +716,6 @@
     "AFTERFRAME-THE-LAST-LOOP": "Game project is in active development and has no release packaging workflow or agreed ship targets yet. Keep automatic releases disabled until desktop/game distribution targets are defined.",
     "chess-on-glass": "Project has no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
     "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract.",
-    "competitive-programming": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded.",
-    "agent-method-kit": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
+    "competitive-programming": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
   }
 }
