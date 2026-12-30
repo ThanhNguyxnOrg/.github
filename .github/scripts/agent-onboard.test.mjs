@@ -403,7 +403,8 @@ test('managed Dependabot includes standalone Cargo crates and omits workspace me
   assert.match(config, /package-ecosystem: npm\n    directories:\n      - "\/apps\/desktop"/);
   assert.match(config, /package-ecosystem: gomod\n    directories:\n      - "\/tools\/go"/);
   assert.match(config, /package-ecosystem: pip\n    directories:\n      - "\/tools\/py"\n    schedule:/);
-  assert.doesNotMatch(config, /crates\/core|crates\/worker|tools\/bun/);
+  assert.match(config, /package-ecosystem: bun\n    directories:\n      - "\/tools\/bun"/);
+  assert.doesNotMatch(config, /crates\/core|crates\/worker/);
   assert.ok(config.includes('dependency-name: "ThanhNguyxnOrg/.github/*"'));
 });
 
