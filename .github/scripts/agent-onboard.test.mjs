@@ -614,3 +614,12 @@ test('repository settings sync rejects targets outside the configured organizati
   );
   assert.equal(calls, 0);
 });
+test('repository settings sync reports auto-merge unavailable in a private repository', async () => {
+  const result = await ensureRepositoryAutoMerge({
+    token: 'single-repo-settings-token',
+    repositoryFullName: 'ThanhNguyxnOrg/demo',
+    organization: 'ThanhNguyxnOrg',
+    fetchImpl: async (url, options = {}) => new Response(JSON.stringify(options.method === 'PATCH' ? { allow_auto_merge: false } : { full_name: 'ThanhNguyxnOrg/demo', archived: false, fork: false, private: true, allow_auto_merge: false }), { status: 200 })
+  });
+  assert.deepEqual(result, { changed: false, skipped: false, unavailable: true, reason: 'auto-merge-unavailable-private' });
+});

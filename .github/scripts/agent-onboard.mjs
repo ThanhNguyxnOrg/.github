@@ -379,10 +379,8 @@ export async function ensureRepositoryAutoMerge({
     body: { allow_auto_merge: true }
   });
   if (updated?.allow_auto_merge !== true) {
-    const verified = await request('/repos/' + fullName);
-    if (verified?.allow_auto_merge !== true) {
-      throw new Error('GitHub did not confirm that Allow auto-merge was enabled; check the GitHub App Administration: write permission');
-    }
+    if (repository.private) return { changed: false, skipped: false, unavailable: true, reason: 'auto-merge-unavailable-private' };
+    throw new Error('GitHub did not confirm that Allow auto-merge was enabled');
   }
   return { changed: true, skipped: false };
 }
@@ -554,10 +552,11 @@ export async function onboardRepositories({
           organization,
           fetchImpl
         });
-        if (result.skipped) summary.settingsSkipped += 1;
+        if (result.unavailable) summary.warned += 1; else if (result.skipped) summary.settingsSkipped += 1;
         else if (result.changed) summary.settingsUpdated += 1;
         else summary.settingsUnchanged += 1;
         log.log('[repo-settings-' + (result.changed ? 'updated' : (result.skipped ? 'skipped' : 'unchanged')) + '] ' + repo.full_name);
+        if (result.unavailable) log.warn('[repo-settings-unavailable] ' + repo.full_name);
       } catch (error) {
         summary.settingsFailed += 1;
         log.warn('[repo-settings-error] ' + repo.full_name + ' ' + error.message);
