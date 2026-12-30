@@ -402,6 +402,10 @@
       "requiredChecks": [
         "Validate structure and links"
       ]
+    },
+    "agent-method-kit": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
