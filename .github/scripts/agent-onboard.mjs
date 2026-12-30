@@ -85,6 +85,7 @@ export function renderDependabotConfig(tree, cargoManifests = {}, warn = console
     ['cargo', new Set(cargoDirectories(cargoManifests, warn))],
     ['gomod', new Set()],
     ['npm', new Set()],
+    ['bun', new Set()],
     ['pip', new Set()]
   ]);
   const paths = regularManifestPaths(tree);
@@ -95,8 +96,8 @@ export function renderDependabotConfig(tree, cargoManifests = {}, warn = console
     const directory = '/' + parts.join('/');
     const prefix = parts.length ? parts.join('/') + '/' : '';
     if (name === 'go.mod') manifests.get('gomod').add(directory);
-    if (name === 'package.json' && !paths.has(prefix + 'bun.lock') && !paths.has(prefix + 'bun.lockb') &&
-      (!prefix || ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']
+    if (name === 'package.json' && (paths.has(prefix + 'bun.lock') || paths.has(prefix + 'bun.lockb'))) manifests.get('bun').add(directory);
+    else if (name === 'package.json' && (!prefix || ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']
       .some(lock => paths.has(prefix + lock)))) manifests.get('npm').add(directory);
     if (/^requirements[^/]*\.txt$/.test(name) || ['pyproject.toml', 'Pipfile', 'setup.py'].includes(name)) {
       manifests.get('pip').add(directory);
@@ -378,7 +379,10 @@ export async function ensureRepositoryAutoMerge({
     body: { allow_auto_merge: true }
   });
   if (updated?.allow_auto_merge !== true) {
-    throw new Error('GitHub did not confirm that Allow auto-merge was enabled');
+    const verified = await request('/repos/' + fullName);
+    if (verified?.allow_auto_merge !== true) {
+      throw new Error('GitHub did not confirm that Allow auto-merge was enabled; check the GitHub App Administration: write permission');
+    }
   }
   return { changed: true, skipped: false };
 }
