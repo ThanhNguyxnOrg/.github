@@ -405,7 +405,9 @@
     },
     "agent-method-kit": {
       "defaultBranch": "main",
-      "requiredChecks": []
+      "requiredChecks": [
+        "validate"
+      ]
     }
   }
 }
