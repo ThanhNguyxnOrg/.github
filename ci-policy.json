@@ -408,6 +408,10 @@
       "requiredChecks": [
         "validate"
       ]
+    },
+    "CyberCore": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
