@@ -37,7 +37,6 @@ export function classifyConventionalCommit(message) {
   const type = match[1].toLowerCase();
   const scope = (match[2] || '').trim().toLowerCase();
   const ignoredScopes = new Set([
-    'release',
     'ci',
     'build',
     'docs',

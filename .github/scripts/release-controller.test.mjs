@@ -777,7 +777,9 @@ test('Conventional Commit types map to the configured SemVer levels', () => {
   assert.equal(classifyConventionalCommit('feat!: remove legacy config').level, 'major');
   assert.equal(classifyConventionalCommit('refactor: simplify module'), null);
   assert.equal(classifyConventionalCommit('chore: update docs'), null);
-  assert.equal(classifyConventionalCommit('fix(release): repair publisher'), null);
+  assert.equal(classifyConventionalCommit('fix(release): repair publisher').level, 'patch');
+  assert.equal(classifyConventionalCommit('feat(release): v0.1.0 readiness').level, 'minor');
+  assert.equal(classifyConventionalCommit('chore(release): prepare v0.1.0'), null);
   assert.equal(classifyConventionalCommit('feat(ci): adopt shared workflow'), null);
   assert.equal(classifyConventionalCommit('fix(build): update compiler contract'), null);
   assert.equal(classifyConventionalCommit('fix(docs): correct install guide'), null);
@@ -913,6 +915,15 @@ test('release notes preserve conventional sections and append other changes in i
   assert.match(releaseBodyFromChangelog(changelog, '1.2.0'), /Fix multilingual prose detection/);
 });
 
+test('release scope features appear in release notes while release preparation stays excluded', () => {
+  const notes = makeReleaseNotes([
+    { message: 'feat(release): v0.1.0 readiness', sha: 'abcdef123456' },
+    { message: 'chore(release): prepare v0.1.0', sha: '123456abcdef' }
+  ], 'org/project');
+  assert.match(notes, /^### Features\n\n- v0\.1\.0 readiness/);
+  assert.doesNotMatch(notes, /prepare v0\.1\.0/);
+});
+
 test('other changes exclude release intents and merge noise and omit empty sections', () => {
   const messages = [
     '', '  ', 'release: v1.2.0', 'release: 1.2.0-rc.1 (#12)',
@@ -930,7 +941,7 @@ test('other changes exclude release intents and merge noise and omit empty secti
 
 test('other changes do not affect release eligibility or bump level', () => {
   const commits = ['Improve documentation (#72)', 'chore: refresh dependencies',
-    'fix(docs): clarify setup', 'refactor: simplify parser', 'fix(release): repair publishing']
+    'fix(docs): clarify setup', 'refactor: simplify parser', 'chore(release): refresh publishing']
     .map(message => ({ message, sha: 'abcdef123456' }));
   assert.equal(highestReleaseLevel(commits), null);
   const notes = makeReleaseNotes(commits, 'org/project');

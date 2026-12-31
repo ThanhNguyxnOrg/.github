@@ -25,7 +25,6 @@
     "revert": "patch",
     "otherTypes": "no release",
     "ignoredScopes": [
-      "release",
       "ci",
       "build",
       "docs",
