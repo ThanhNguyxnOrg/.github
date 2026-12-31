@@ -453,39 +453,49 @@ test('release preparation updates inherited Cargo versions in workspace and stan
   assert.deepEqual(await prepareReleaseChanges('org/repo', 'head', '0.3.0', 'Notes', { versionFiles }, request), []);
 });
 
-test('declined release uses the most recently closed unmerged PR and its base marker', async () => {
+test('declined release requires the same base SHA and version', async () => {
   const head = 'a'.repeat(40);
   const closed = [
     { closed_at: '2026-01-03', merged_at: '2026-01-03', body: '' },
     { closed_at: '2026-01-01', body: '' },
-    { closed_at: '2026-01-02', body: releasePrMarker(head, '1.2.0') }
+    { closed_at: '2026-01-02', body: releasePrMarker(head, '0.0.1') }
   ];
-  assert.equal(await releasePrDeclined('org/repo', 'main', head, async () => closed), true);
-  assert.equal(await releasePrDeclined('org/repo', 'main', 'b'.repeat(40), async () => closed), false);
-  assert.equal(await releasePrDeclined('org/repo', 'main', head, async () => []), false);
-  await assert.rejects(releasePrDeclined('org/repo', 'main', head, async () => { throw new Error('lookup failed'); }), /lookup failed/);
+  assert.equal(await releasePrDeclined('org/repo', 'main', head, '0.0.1', async () => closed), true);
+  assert.equal(await releasePrDeclined('org/repo', 'main', head, '0.1.0', async () => closed), false);
+  assert.equal(await releasePrDeclined('org/repo', 'main', 'b'.repeat(40), '0.0.1', async () => closed), false);
+  assert.equal(await releasePrDeclined('org/repo', 'main', head, '0.1.0', async () => []), false);
+  await assert.rejects(releasePrDeclined('org/repo', 'main', head, '0.0.1', async () => { throw new Error('lookup failed'); }), /lookup failed/);
 });
 
-test('release PR skips declined HEAD without building or writing and retries a newer HEAD', async () => {
+test('release PR skips only a declined version on the same HEAD', async () => {
   const head = 'a'.repeat(40);
   const writes = [];
   const build = test.mock.fn();
   const request = async (path, options) => {
     if (path.includes('state=open')) return [];
-    if (path.includes('state=closed')) return [{ body: releasePrMarker(head, '1.2.0'), closed_at: '2026-01-01' }];
+    if (path.includes('state=closed')) return [{ body: releasePrMarker(head, '0.0.1'), closed_at: '2026-01-01' }];
     if (path.includes('/git/ref/')) throw Object.assign(new Error('missing'), { status: 404 });
     if (options?.method === 'POST') { writes.push(options.body); return { html_url: 'pr-url' }; }
     assert.fail(path);
   };
-  assert.equal(await ensureReleasePr('org/repo', 'main', head, '1.2.0', 'Notes', 'release: v1.2.0', build, request), undefined);
+
+  assert.equal(await ensureReleasePr('org/repo', 'main', head, '0.0.1', 'Old notes', 'release: v0.0.1', build, request), undefined);
   assert.equal(build.mock.callCount(), 0);
   assert.deepEqual(writes, []);
-  const newer = 'b'.repeat(40);
-  await ensureReleasePr('org/repo', 'main', newer, '1.3.0', 'New notes', 'release: v1.3.0', build, request);
+
+  await ensureReleasePr('org/repo', 'main', head, '0.1.0', 'Correct notes', 'release: v0.1.0', build, request);
   assert.equal(build.mock.callCount(), 1);
   assert.deepEqual(writes[0], {
-    head: RELEASE_BRANCH, base: 'main', title: 'release: v1.3.0',
-    body: 'New notes\n\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\n\n' + releasePrMarker(newer, '1.3.0')
+    head: RELEASE_BRANCH, base: 'main', title: 'release: v0.1.0',
+    body: 'Correct notes\n\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\n\n' + releasePrMarker(head, '0.1.0')
+  });
+
+  const newer = 'b'.repeat(40);
+  await ensureReleasePr('org/repo', 'main', newer, '0.1.1', 'New notes', 'release: v0.1.1', build, request);
+  assert.equal(build.mock.callCount(), 2);
+  assert.deepEqual(writes[1], {
+    head: RELEASE_BRANCH, base: 'main', title: 'release: v0.1.1',
+    body: 'New notes\n\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\n\n' + releasePrMarker(newer, '0.1.1')
   });
 });
 
