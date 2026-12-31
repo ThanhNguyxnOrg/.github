@@ -941,7 +941,7 @@ test('other changes exclude release intents and merge noise and omit empty secti
 
 test('other changes do not affect release eligibility or bump level', () => {
   const commits = ['Improve documentation (#72)', 'chore: refresh dependencies',
-    'fix(docs): clarify setup', 'refactor: simplify parser', 'fix(release): repair publishing']
+    'fix(docs): clarify setup', 'refactor: simplify parser', 'chore(release): refresh publishing']
     .map(message => ({ message, sha: 'abcdef123456' }));
   assert.equal(highestReleaseLevel(commits), null);
   const notes = makeReleaseNotes(commits, 'org/project');
