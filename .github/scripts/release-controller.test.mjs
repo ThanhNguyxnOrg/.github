@@ -487,7 +487,7 @@ test('release PR skips only a declined version on the same HEAD', async () => {
   assert.equal(build.mock.callCount(), 1);
   assert.deepEqual(writes[0], {
     head: RELEASE_BRANCH, base: 'main', title: 'release: v0.1.0',
-    body: 'Correct notes\\n\\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\\n\\n' + releasePrMarker(head, '0.1.0')
+    body: 'Correct notes\n\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\n\n' + releasePrMarker(head, '0.1.0')
   });
 
   const newer = 'b'.repeat(40);
@@ -495,7 +495,7 @@ test('release PR skips only a declined version on the same HEAD', async () => {
   assert.equal(build.mock.callCount(), 2);
   assert.deepEqual(writes[1], {
     head: RELEASE_BRANCH, base: 'main', title: 'release: v0.1.1',
-    body: 'New notes\\n\\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\\n\\n' + releasePrMarker(newer, '0.1.1')
+    body: 'New notes\n\nMerge to approve this release (any merge method; squash keeps the title). Close to postpone until new commits land. ThanhNguyxnAgent keeps this PR updated with new commits.\n\n' + releasePrMarker(newer, '0.1.1')
   });
 });
 
