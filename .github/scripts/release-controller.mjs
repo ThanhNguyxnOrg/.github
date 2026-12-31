@@ -214,8 +214,9 @@ export async function listAllCheckRuns(fullName, sha, request = api) {
   const maxPages = 100;
 
   for (let page = 1; page <= maxPages; page += 1) {
+    const pageQuery = page === 1 ? '?per_page=100' : '?per_page=100&page=' + page;
     const response = await request(
-      '/repos/' + fullName + '/commits/' + sha + '/check-runs?per_page=100&page=' + page
+      '/repos/' + fullName + '/commits/' + sha + '/check-runs' + pageQuery
     );
     const batch = Array.isArray(response?.check_runs) ? response.check_runs : [];
     collected.push(...batch);
