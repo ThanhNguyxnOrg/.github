@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, githubApiHeaders, isDuplicateGitReferenceError, isGitObjectId, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
-import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH } from './release-controller.mjs';
+import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH, selectReleaseEntries } from './release-controller.mjs';
 
 
 test('GitHub API mutations explicitly declare JSON content type', () => {
@@ -976,6 +976,12 @@ test('SemVer bump is deterministic', () => {
   assert.equal(bumpSemver('1.2.3', 'major'), '2.0.0');
 });
 
+test('CyberCore first feature release starts at v0.1.0', () => {
+  const cyberCore = selectReleaseEntries('CyberCore')[0][1];
+  assert.equal(cyberCore.initialVersion, '0.0.0');
+  assert.equal(bumpSemver(cyberCore.initialVersion, 'minor'), '0.1.0');
+});
+
 test('highest release level selects the strongest commit', () => {
   assert.equal(highestReleaseLevel([{ message: 'fix: repair parser' }, { message: 'feat: add export' }]), 'minor');
   assert.equal(highestReleaseLevel([{ message: 'feat: add export' }, { message: 'fix!: break old parser' }]), 'major');
@@ -1027,6 +1033,9 @@ test('every centrally managed version-file pattern compiles and updates its vers
       const updated = applyVersionFile(file, fixture, '9.8.7');
       assert.match(updated, /9\.8\.7/, key + ' must contain the new version');
       assert.doesNotMatch(updated, /(?:0\.2\.0|2\.0\.0|1\.3\.0|1\.0\.0)/, key + ' must not retain the old version');
+      if (repo === 'CyberCore') {
+        assert.equal(updated, fixture.replace('0.1.0', '9.8.7'), key + ' must replace the complete old version exactly');
+      }
     }
   }
 });
