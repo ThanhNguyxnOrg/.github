@@ -387,7 +387,8 @@ test('managed Dependabot includes standalone Cargo crates and omits workspace me
     'apps/desktop/src-tauri/Cargo.toml', 'tools/rust/Cargo.toml', 'tools/rust/crates/worker/Cargo.toml',
     'examples/samples/demo/Cargo.toml',
     'tools/py/requirements.txt', 'tools/py/pyproject.toml', 'tools/go/go.mod',
-    'tools/bun/package.json', 'tools/bun/bun.lock'
+    'tools/bun/package.json', 'tools/bun/bun.lock',
+    'tools/uv/pyproject.toml', 'tools/uv/uv.lock'
   ].map(path => ({ path, type: 'blob', mode: '100644' }));
   const cargoManifests = {
     'Cargo.toml': '[workspace]\nmembers = ["crates/*"]\nexclude = ["apps/desktop/src-tauri", "examples", "tools/rust"]\n',
@@ -403,6 +404,7 @@ test('managed Dependabot includes standalone Cargo crates and omits workspace me
   assert.match(config, /package-ecosystem: npm\n    directories:\n      - "\/apps\/desktop"/);
   assert.match(config, /package-ecosystem: gomod\n    directories:\n      - "\/tools\/go"/);
   assert.match(config, /package-ecosystem: pip\n    directories:\n      - "\/tools\/py"\n    schedule:/);
+  assert.match(config, /package-ecosystem: uv\n    directories:\n      - "\/tools\/uv"/);
   assert.match(config, /package-ecosystem: bun\n    directories:\n      - "\/tools\/bun"/);
   assert.doesNotMatch(config, /crates\/core|crates\/worker/);
   assert.ok(config.includes('dependency-name: "ThanhNguyxnOrg/.github/*"'));

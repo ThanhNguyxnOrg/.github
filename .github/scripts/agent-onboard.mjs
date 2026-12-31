@@ -86,6 +86,7 @@ export function renderDependabotConfig(tree, cargoManifests = {}, warn = console
     ['gomod', new Set()],
     ['npm', new Set()],
     ['bun', new Set()],
+    ['uv', new Set()],
     ['pip', new Set()]
   ]);
   const paths = regularManifestPaths(tree);
@@ -99,7 +100,9 @@ export function renderDependabotConfig(tree, cargoManifests = {}, warn = console
     if (name === 'package.json' && (paths.has(prefix + 'bun.lock') || paths.has(prefix + 'bun.lockb'))) manifests.get('bun').add(directory);
     else if (name === 'package.json' && (!prefix || ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']
       .some(lock => paths.has(prefix + lock)))) manifests.get('npm').add(directory);
-    if (/^requirements[^/]*\.txt$/.test(name) || ['pyproject.toml', 'Pipfile', 'setup.py'].includes(name)) {
+    if (name === 'pyproject.toml' && paths.has(prefix + 'uv.lock')) {
+      manifests.get('uv').add(directory);
+    } else if (/^requirements[^/]*\.txt$/.test(name) || ['pyproject.toml', 'Pipfile', 'setup.py'].includes(name)) {
       manifests.get('pip').add(directory);
     }
   }
