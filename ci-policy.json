@@ -418,7 +418,9 @@
     },
     "Voxora": {
       "defaultBranch": "main",
-      "requiredChecks": []
+      "requiredChecks": [
+        "verify / Verify (Node.js)"
+      ]
     }
   }
 }
