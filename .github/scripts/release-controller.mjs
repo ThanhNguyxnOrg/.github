@@ -209,18 +209,38 @@ export async function dispatchMissingChecks(fullName, branch, sha, headSha, resu
   }
 }
 
+export async function listAllCheckRuns(fullName, sha, request = api) {
+  const collected = [];
+  const maxPages = 100;
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const pageQuery = page === 1 ? '?per_page=100' : '?per_page=100&page=' + page;
+    const response = await request(
+      '/repos/' + fullName + '/commits/' + sha + '/check-runs' + pageQuery
+    );
+    const batch = Array.isArray(response?.check_runs) ? response.check_runs : [];
+    collected.push(...batch);
+
+    const totalCount = Number(response?.total_count);
+    if (batch.length < 100 || (Number.isFinite(totalCount) && totalCount <= collected.length)) {
+      return collected;
+    }
+  }
+
+  throw new Error('Check-run pagination limit reached for ' + fullName + '@' + sha);
+}
+
 async function checkState(fullName, sha, repoName, changedFiles, headSha, branch) {
-  const [checks, statuses] = await Promise.all([
-    api('/repos/' + fullName + '/commits/' + sha + '/check-runs?per_page=100'),
+  const [checkRuns, statuses] = await Promise.all([
+    listAllCheckRuns(fullName, sha),
     api('/repos/' + fullName + '/commits/' + sha + '/status')
   ]);
   const profile = getRepositoryProfile(repoName);
-  const result = evaluateRequiredChecks(checks.check_runs || [], statuses, profile?.requiredChecks || [], changedFiles);
+  const result = evaluateRequiredChecks(checkRuns, statuses, profile?.requiredChecks || [], changedFiles);
   if (result.state !== 'success') console.warn('[release-required-checks]', fullName, sha, JSON.stringify(result));
   await dispatchMissingChecks(fullName, branch, sha, headSha, result, profile?.requiredChecks || []);
   return result;
 }
-
 
 async function getFile(fullName, path, ref, request = api) {
   const encoded = path.split('/').map(encodeURIComponent).join('/');

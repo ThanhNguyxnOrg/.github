@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, githubApiHeaders, isDuplicateGitReferenceError, isGitObjectId, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
-import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH, selectReleaseEntries } from './release-controller.mjs';
+import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, listAllCheckRuns, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH, selectReleaseEntries } from './release-controller.mjs';
 
 
 test('GitHub API mutations explicitly declare JSON content type', () => {
@@ -1211,3 +1211,42 @@ test('release PR preparation proceeds on success or pending HEAD CI while blocki
   assert.equal(shouldPrepareFromHeadCheck('missing'), false);
 });
 
+
+
+test('required check lookup paginates beyond the first 100 check runs', async () => {
+  const requiredNames = [
+    'verify (ubuntu-latest, Python 3.13)',
+    'Build and smoke-test Python distributions'
+  ];
+  const firstPage = Array.from({ length: 100 }, (_, index) => ({
+    id: index + 1,
+    name: 'unrelated check ' + index,
+    status: 'completed',
+    conclusion: 'success',
+    started_at: '2026-12-31T13:50:00Z'
+  }));
+  const secondPage = requiredNames.map((name, index) => ({
+    id: 101 + index,
+    name,
+    status: 'completed',
+    conclusion: 'success',
+    started_at: '2026-12-31T13:50:24Z'
+  }));
+  const request = test.mock.fn(async url => {
+    if (url.endsWith('?per_page=100')) return { total_count: 102, check_runs: firstPage };
+    if (url.endsWith('&page=2')) return { total_count: 102, check_runs: secondPage };
+    throw new Error('Unexpected check-run page: ' + url);
+  });
+
+  const checks = await listAllCheckRuns('org/project', 'a'.repeat(40), request);
+
+  assert.equal(request.mock.calls.length, 2);
+  assert.deepEqual(
+    request.mock.calls.map(call => call.arguments[0]),
+    [
+      '/repos/org/project/commits/' + 'a'.repeat(40) + '/check-runs?per_page=100',
+      '/repos/org/project/commits/' + 'a'.repeat(40) + '/check-runs?per_page=100&page=2'
+    ]
+  );
+  assert.deepEqual(checks.slice(-2).map(check => check.name), requiredNames);
+});
