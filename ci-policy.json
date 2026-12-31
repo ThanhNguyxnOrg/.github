@@ -411,7 +411,10 @@
     },
     "CyberCore": {
       "defaultBranch": "main",
-      "requiredChecks": []
+      "requiredChecks": [
+        "verify (ubuntu-latest, Python 3.13)",
+        "Build and smoke-test Python distributions"
+      ]
     }
   }
 }

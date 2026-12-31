@@ -1011,7 +1011,11 @@ test('every centrally managed version-file pattern compiles and updates its vers
     'research-paper-writing/SKILL.md': 'metadata:\n  version: "0.2.0"\n',
 
     'agent-method-kit/CHANGELOG.md': '# Changelog\n\n## 0.1.0 - 2026-12-30\n',
-    'research-paper-writing/README.md': 'Version `0.2.0`.\n'
+    'research-paper-writing/README.md': 'Version `0.2.0`.\n',
+    'CyberCore/pyproject.toml': 'version = "0.1.0"\n',
+    'CyberCore/src/cybercore/__init__.py': '__version__ = "0.1.0"\n',
+    'CyberCore/src/cybercore/core/config.py': 'docker_image: str = "ghcr.io/thanhnguyxnorg/cybercore-worker:0.1.0"\n',
+    'CyberCore/src/cybercore/runtime/docker.py': 'image: str = "ghcr.io/thanhnguyxnorg/cybercore-worker:0.1.0"\n'
   };
   for (const [repo, rule] of Object.entries(policy.repositories)) {
     for (const file of rule.versionFiles || []) {

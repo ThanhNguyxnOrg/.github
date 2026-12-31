@@ -700,6 +700,46 @@
       ],
       "changelogPath": "CHANGELOG.md",
       "requireSuccessfulChecks": true
+    },
+    "CyberCore": {
+      "branch": "main",
+      "mode": "tag",
+      "baselineSha": "7f726dcccdc10b2e99792d6fa8e4f63a8bea5614",
+      "initialVersion": "0.1.0",
+      "versionFiles": [
+        {
+          "path": "pyproject.toml",
+          "kind": "regex",
+          "pattern": "^(version\\s*=\\s*\")[^\"]+(\")",
+          "replacement": "$1{{version}}$2"
+        },
+        {
+          "path": "src/cybercore/__init__.py",
+          "kind": "regex",
+          "pattern": "(__version__\\s*=\\s*\")[^\"]+(\")",
+          "replacement": "$1{{version}}$2"
+        },
+        {
+          "path": "src/cybercore/core/config.py",
+          "kind": "regex",
+          "pattern": "(cybercore-worker:)[0-9]+\\.[0-9]+\\.[0-9]+",
+          "replacement": "$1{{version}}"
+        },
+        {
+          "path": "src/cybercore/runtime/docker.py",
+          "kind": "regex",
+          "pattern": "(cybercore-worker:)[0-9]+\\.[0-9]+\\.[0-9]+",
+          "replacement": "$1{{version}}"
+        }
+      ],
+      "changelogPath": "CHANGELOG.md",
+      "requireSuccessfulChecks": true,
+      "releaseWorkflowName": "Release",
+      "requiredAssets": [
+        "cybercore-{version}-py3-none-any.whl",
+        "cybercore-{version}.tar.gz",
+        "SHA256SUMS"
+      ]
     }
   },
   "excluded": {
@@ -716,7 +756,6 @@
     "AFTERFRAME-THE-LAST-LOOP": "Game project is in active development and has no release packaging workflow or agreed ship targets yet. Keep automatic releases disabled until desktop/game distribution targets are defined.",
     "chess-on-glass": "Project has no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
     "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract.",
-    "competitive-programming": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded.",
-    "CyberCore": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
+    "competitive-programming": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
   }
 }
