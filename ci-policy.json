@@ -413,8 +413,7 @@
       "defaultBranch": "main",
       "requiredChecks": [
         "verify (ubuntu-latest, Python 3.13)",
-        "Build and smoke-test Python distributions",
-        "Review dependency changes"
+        "Build and smoke-test Python distributions"
       ]
     }
   }

@@ -138,6 +138,7 @@ export function renderDependabotConfig(tree, cargoManifests = {}, warn = console
       ...[...directories].sort().map(directory => '      - ' + JSON.stringify(directory)),
       '    schedule:',
       '      interval: weekly',
+      ...(ecosystem === 'uv' ? ['    cooldown:', '      default-days: 5'] : []),
       '    open-pull-requests-limit: 1'
     );
   }
