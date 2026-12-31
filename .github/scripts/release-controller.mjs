@@ -1017,22 +1017,24 @@ function releasePrQuery(fullName, branch, state) {
     (branch ? '&base=' + encodeURIComponent(branch) : '') + '&sort=updated&direction=desc&per_page=100';
 }
 
-export async function releasePrDeclined(fullName, branch, headSha, request = api) {
+export async function releasePrDeclined(fullName, branch, headSha, version, request = api) {
   const closed = [];
   for (let page = 1; ; page += 1) {
     const batch = await request(releasePrQuery(fullName, branch, 'closed') + '&page=' + page);
     closed.push(...batch);
     if (batch.length < 100) break;
   }
-  const latest = closed.filter(pr => !pr.merged_at)
-    .sort((a, b) => String(b.closed_at).localeCompare(String(a.closed_at)))[0];
-  return Boolean(latest && parseReleasePrMarker(latest.body)?.base === headSha);
+  return closed.some(pr => {
+    if (pr.merged_at) return false;
+    const marker = parseReleasePrMarker(pr.body);
+    return marker?.base === headSha && marker.version === version;
+  });
 }
 
 export async function ensureReleasePr(fullName, branch, headSha, version, notes, subject, buildCommit, request = api, prepareChanges = async () => []) {
   const open = await request(releasePrQuery(fullName, branch, 'open'));
   const existing = open[0];
-  if (!existing && await releasePrDeclined(fullName, branch, headSha, request)) {
+  if (!existing && await releasePrDeclined(fullName, branch, headSha, version, request)) {
     console.log('[release-pr-declined]', fullName, 'HEAD ' + headSha);
     return;
   }
