@@ -920,8 +920,8 @@ test('release scope features appear in release notes while release preparation s
     { message: 'feat(release): v0.1.0 readiness', sha: 'abcdef123456' },
     { message: 'chore(release): prepare v0.1.0', sha: '123456abcdef' }
   ], 'org/project');
-  assert.match(notes, /^### Features\\n\\n- v0\\.1\\.0 readiness/);
-  assert.doesNotMatch(notes, /prepare v0\\.1\\.0/);
+  assert.match(notes, /^### Features\n\n- v0\.1\.0 readiness/);
+  assert.doesNotMatch(notes, /prepare v0\.1\.0/);
 });
 
 test('other changes exclude release intents and merge noise and omit empty sections', () => {
