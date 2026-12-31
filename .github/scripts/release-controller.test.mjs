@@ -1233,7 +1233,7 @@ test('required check lookup paginates beyond the first 100 check runs', async ()
     started_at: '2026-12-31T13:50:24Z'
   }));
   const request = test.mock.fn(async url => {
-    if (url.endsWith('&page=1')) return { total_count: 102, check_runs: firstPage };
+    if (url.endsWith('?per_page=100')) return { total_count: 102, check_runs: firstPage };
     if (url.endsWith('&page=2')) return { total_count: 102, check_runs: secondPage };
     throw new Error('Unexpected check-run page: ' + url);
   });
@@ -1244,7 +1244,7 @@ test('required check lookup paginates beyond the first 100 check runs', async ()
   assert.deepEqual(
     request.mock.calls.map(call => call.arguments[0]),
     [
-      '/repos/org/project/commits/' + 'a'.repeat(40) + '/check-runs?per_page=100&page=1',
+      '/repos/org/project/commits/' + 'a'.repeat(40) + '/check-runs?per_page=100',
       '/repos/org/project/commits/' + 'a'.repeat(40) + '/check-runs?per_page=100&page=2'
     ]
   );
