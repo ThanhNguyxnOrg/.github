@@ -705,7 +705,7 @@
       "branch": "main",
       "mode": "tag",
       "baselineSha": "7f726dcccdc10b2e99792d6fa8e4f63a8bea5614",
-      "initialVersion": "0.1.0",
+      "initialVersion": "0.0.0",
       "versionFiles": [
         {
           "path": "pyproject.toml",
