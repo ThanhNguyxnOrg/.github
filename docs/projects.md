@@ -6,7 +6,7 @@
 
 <div align="center">
   <img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?label=Followers&style=flat-square" alt="Followers" />
-  <img src="https://img.shields.io/badge/33-Repositories-8A2BE2?style=flat-square" alt="33 repositories" />
+  <img src="https://img.shields.io/badge/34-Repositories-8A2BE2?style=flat-square" alt="34 repositories" />
   <img src="https://img.shields.io/badge/developer--tools-00C853?style=flat-square" alt="developer-tools" />
   <img src="https://img.shields.io/badge/ai--agents-1E90FF?style=flat-square" alt="ai-agents" />
   <img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&label=blendops" alt="blendops stars" />
@@ -40,7 +40,8 @@ Every repository in the organization, auto-updated. The profile page shows the T
 | [CyberCore](https://github.com/ThanhNguyxnOrg/CyberCore) | Open-source, self-hosted, model-agnostic cybersecurity execution and governance core for CLI and MCP | Python | ai-agents, cli, cybersecurity |
 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) | ForgeHelm — A powerful Chrome Extension for bulk GitHub repository management. Archive, delete,... | JavaScript | bulk-operations, chrome-extension, developer-tools |
 | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | Fast multi-account Git identity & GitHub CLI switcher. Switch accounts, tokens, commit authors, and... | PowerShell | account-switcher, cross-platform, developer-tools |
-| [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) | A modern, high-performance competitive programming online judge platform built with Django,... | Python | atcoder, celery, competitive-programming |
+| [GitGotchi](https://github.com/ThanhNguyxnOrg/GitGotchi) |  | TypeScript | - |
+| [judgeloom](https://github.com/ThanhNguyxnOrg/judgeloom) | A modern, high-performance competitive programming online judge platform built with Django,... | Python | atcoder, celery, competitive-programming |
 | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | Preserve-layout and math formula PDF translator for academic research and global literature. | Python | academic-paper, cross-platform, deepseek |
 | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | Blazing-fast codebase health, security, and refactoring hotspot analyzer built with Rust and Tauri... | TypeScript | code-analysis, developer-tools, metrics |
 | [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether) | Local-first Android & iOS app testing and debugging workbench with a unified Rust CLI, MCP server,... | Rust | android, cross-platform, developer-tools |

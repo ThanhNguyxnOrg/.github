@@ -10,10 +10,10 @@
 
 <!-- AUTO-BADGES-START -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Repositories-33-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 33" />
+  <img src="https://img.shields.io/badge/Repositories-34-6366F1?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Repositories: 34" />
   <img src="https://img.shields.io/badge/Stars-22-F59E0B?style=for-the-badge&logo=github&logoColor=white&labelColor=0B1220" alt="Stars: 22" />
   <img src="https://img.shields.io/badge/Released%20projects-20-22C55E?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0B1220" alt="Released projects: 20" />
-  <img src="https://img.shields.io/badge/Top%20languages-Python%20%C2%B7%20TypeScript%20%C2%B7%20JavaScript%20%C2%B7%20Rust-06B6D4?style=for-the-badge&logo=codeforces&logoColor=white&labelColor=0B1220" alt="Top languages: Python · TypeScript · JavaScript · Rust" />
+  <img src="https://img.shields.io/badge/Top%20languages-TypeScript%20%C2%B7%20Python%20%C2%B7%20JavaScript%20%C2%B7%20Rust-06B6D4?style=for-the-badge&logo=codeforces&logoColor=white&labelColor=0B1220" alt="Top languages: TypeScript · Python · JavaScript · Rust" />
 </p>
 <!-- AUTO-BADGES-END -->
 
@@ -119,12 +119,12 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
+| [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | <a href="https://github.com/ThanhNguyxnOrg/LayoutLingua/releases/tag/v2.0.5"><img src="https://img.shields.io/badge/v2.0.5-6366F1?style=flat-square&logo=github" alt="v2.0.5" /></a> | 2027-01-01 |
 | [CyberCore](https://github.com/ThanhNguyxnOrg/CyberCore) | <a href="https://github.com/ThanhNguyxnOrg/CyberCore/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/v0.1.0-6366F1?style=flat-square&logo=github" alt="v0.1.0" /></a> | 2026-12-31 |
 | [agent-method-kit](https://github.com/ThanhNguyxnOrg/agent-method-kit) | <a href="https://github.com/ThanhNguyxnOrg/agent-method-kit/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/v0.1.1-6366F1?style=flat-square&logo=github" alt="v0.1.1" /></a> | 2026-12-30 |
 | [research-paper-writing](https://github.com/ThanhNguyxnOrg/research-paper-writing) | <a href="https://github.com/ThanhNguyxnOrg/research-paper-writing/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-30 |
 | [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | <a href="https://github.com/ThanhNguyxnOrg/Pixelcraft/releases/tag/v0.6.1"><img src="https://img.shields.io/badge/v0.6.1-6366F1?style=flat-square&logo=github" alt="v0.6.1" /></a> | 2026-12-30 |
 | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-30 |
-| [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) | <a href="https://github.com/ThanhNguyxnOrg/judgeloom-core/releases/tag/v0.1.7"><img src="https://img.shields.io/badge/v0.1.7-6366F1?style=flat-square&logo=github" alt="v0.1.7" /></a> | 2026-12-28 |
 <!-- AUTO-RELEASES-END -->
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />

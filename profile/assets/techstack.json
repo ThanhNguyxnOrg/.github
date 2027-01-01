@@ -16,12 +16,15 @@
             "awesome-cert-sherpa",
             "chess-on-glass",
             "cogmint",
+            "GitGotchi",
+            "judgeloom",
             "lagvex",
             "LayoutLingua",
             "Locsight",
             "MobiTether",
             "Pixelcraft",
             "PurgeKit",
+            "SeatRush",
             "SkillGauge",
             "Snapbooth",
             "StepDSA",
@@ -64,7 +67,8 @@
             "competitive-programming",
             "cp-sync",
             "CyberCore",
-            "judgeloom-core",
+            "GitGotchi",
+            "judgeloom",
             "LayoutLingua",
             "research-paper-writing"
           ],
@@ -103,7 +107,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg",
           "docsUrl": "https://go.dev/",
           "repos": [
-            "judgeloom-core",
+            "judgeloom",
             "lagvex",
             "SeatRush"
           ],
@@ -303,7 +307,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/celery.svg",
           "docsUrl": "https://docs.celeryproject.org/",
           "repos": [
-            "judgeloom-core"
+            "judgeloom"
           ],
           "filter": "brightness(1.8) saturate(1.2)"
         },
@@ -313,7 +317,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/django.svg",
           "docsUrl": "https://www.djangoproject.com/",
           "repos": [
-            "judgeloom-core"
+            "judgeloom"
           ],
           "filter": null
         },
@@ -348,7 +352,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg",
           "docsUrl": "https://www.postgresql.org/",
           "repos": [
-            "judgeloom-core",
+            "judgeloom",
             "SeatRush"
           ],
           "filter": "brightness(1.8) saturate(1.2)"
@@ -359,7 +363,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/redis.svg",
           "docsUrl": "https://redis.io/",
           "repos": [
-            "judgeloom-core",
+            "judgeloom",
             "SeatRush"
           ],
           "filter": null
@@ -454,7 +458,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/docker.svg",
           "docsUrl": "https://www.docker.com/",
           "repos": [
-            "judgeloom-core"
+            "judgeloom"
           ],
           "filter": null
         },
