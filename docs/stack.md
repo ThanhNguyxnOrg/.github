@@ -9,8 +9,8 @@ The stack reflects what the organization actually ships. Everything below update
 <!-- AUTO-STACK-START -->
 ## By the numbers (live)
 
-- Repositories tracked: 32
-- Python: 9 · TypeScript: 9 · JavaScript: 7 · Rust: 3 · C++: 2 · Go: 1 · PowerShell: 1
+- Repositories tracked: 33
+- Python: 9 · TypeScript: 9 · JavaScript: 7 · Rust: 3 · C++: 2 · Go: 2 · PowerShell: 1
 - Top topics: developer-tools, typescript, agent-skills, ai-agents, react
 <!-- AUTO-STACK-END -->
 
@@ -28,9 +28,9 @@ The stack reflects what the organization actually ships. Everything below update
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/python.svg" width="40" height="40" alt="Python" /> | Python | [.github](https://github.com/ThanhNguyxnOrg/.github), [agent-method-kit](https://github.com/ThanhNguyxnOrg/agent-method-kit), [apidex-hub](https://github.com/ThanhNguyxnOrg/apidex-hub), [chromadna](https://github.com/ThanhNguyxnOrg/chromadna), [competitive-programming](https://github.com/ThanhNguyxnOrg/competitive-programming), [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync), [CyberCore](https://github.com/ThanhNguyxnOrg/CyberCore), [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua), [research-paper-writing](https://github.com/ThanhNguyxnOrg/research-paper-writing) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/css3.svg" width="40" height="40" alt="CSS" /> | CSS | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [lumeo](https://github.com/ThanhNguyxnOrg/lumeo), [SkillGauge](https://github.com/ThanhNguyxnOrg/SkillGauge), [Snapbooth](https://github.com/ThanhNguyxnOrg/Snapbooth), [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/rust.svg" width="40" height="40" alt="Rust" /> | Rust | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint), [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg" width="40" height="40" alt="Go" /> | Go | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex), [SeatRush](https://github.com/ThanhNguyxnOrg/SeatRush) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg" width="40" height="40" alt="Bash" /> | Bash | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills), [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/cpp.svg" width="40" height="40" alt="C++" /> | C++ | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge), [competitive-programming](https://github.com/ThanhNguyxnOrg/competitive-programming) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg" width="40" height="40" alt="Go" /> | Go | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [lagvex](https://github.com/ThanhNguyxnOrg/lagvex) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/latex.svg" width="40" height="40" alt="LaTeX" /> | LaTeX | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua), [research-paper-writing](https://github.com/ThanhNguyxnOrg/research-paper-writing) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/html5.svg" width="40" height="40" alt="HTML5" /> | HTML5 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) |
 
@@ -43,8 +43,8 @@ The stack reflects what the organization actually ships. Everything below update
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tailwindcss.svg" width="40" height="40" alt="Tailwind CSS" /> | Tailwind CSS | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm), [Techstack-Studio](https://github.com/ThanhNguyxnOrg/Techstack-Studio), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tauri.svg" width="40" height="40" alt="Tauri" /> | Tauri | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight), [MobiTether](https://github.com/ThanhNguyxnOrg/MobiTether), [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/threedotjs.svg" width="40" height="40" alt="Three.js" /> | Three.js | [AFTERFRAME-THE-LAST-LOOP](https://github.com/ThanhNguyxnOrg/AFTERFRAME-THE-LAST-LOOP), [blendops](https://github.com/ThanhNguyxnOrg/blendops), [ThanhNguyxnOrg.github.io](https://github.com/ThanhNguyxnOrg/ThanhNguyxnOrg.github.io) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nextdotjs.svg" width="40" height="40" alt="Next.js" /> | Next.js | [SeatRush](https://github.com/ThanhNguyxnOrg/SeatRush), [Voxora](https://github.com/ThanhNguyxnOrg/Voxora) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/electron.svg" width="40" height="40" alt="Electron" /> | Electron | [WriteCanvas](https://github.com/ThanhNguyxnOrg/WriteCanvas) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nextdotjs.svg" width="40" height="40" alt="Next.js" /> | Next.js | [Voxora](https://github.com/ThanhNguyxnOrg/Voxora) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nuxt.svg" width="40" height="40" alt="Nuxt" /> | Nuxt | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/svelte.svg" width="40" height="40" alt="Svelte" /> | Svelte | [PurgeKit](https://github.com/ThanhNguyxnOrg/PurgeKit) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/vuedotjs.svg" width="40" height="40" alt="Vue.js" /> | Vue.js | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) |
@@ -58,13 +58,14 @@ The stack reflects what the organization actually ships. Everything below update
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/celery.svg" width="40" height="40" alt="Celery" /> | Celery | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/django.svg" width="40" height="40" alt="Django" /> | Django | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
 | <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/fastify.svg" width="40" height="40" alt="Fastify" /> | Fastify | [Voxora](https://github.com/ThanhNguyxnOrg/Voxora) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/natsdotio.svg" width="40" height="40" alt="NATS" /> | NATS | [SeatRush](https://github.com/ThanhNguyxnOrg/SeatRush) |
 
 ### Databases
 
 | | Technology | Repositories |
 |---|---|---|
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg" width="40" height="40" alt="PostgreSQL" /> | PostgreSQL | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
-| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/redis.svg" width="40" height="40" alt="Redis" /> | Redis | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg" width="40" height="40" alt="PostgreSQL" /> | PostgreSQL | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [SeatRush](https://github.com/ThanhNguyxnOrg/SeatRush) |
+| <img src="https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/redis.svg" width="40" height="40" alt="Redis" /> | Redis | [judgeloom-core](https://github.com/ThanhNguyxnOrg/judgeloom-core), [SeatRush](https://github.com/ThanhNguyxnOrg/SeatRush) |
 
 ### AI & Agents
 

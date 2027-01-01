@@ -98,6 +98,18 @@
           "filter": null
         },
         {
+          "id": "go",
+          "name": "Go",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg",
+          "docsUrl": "https://go.dev/",
+          "repos": [
+            "judgeloom-core",
+            "lagvex",
+            "SeatRush"
+          ],
+          "filter": null
+        },
+        {
           "id": "gnubash",
           "name": "Bash",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/gnubash.svg",
@@ -116,17 +128,6 @@
           "repos": [
             "ClipForge",
             "competitive-programming"
-          ],
-          "filter": null
-        },
-        {
-          "id": "go",
-          "name": "Go",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/go.svg",
-          "docsUrl": "https://go.dev/",
-          "repos": [
-            "judgeloom-core",
-            "lagvex"
           ],
           "filter": null
         },
@@ -221,22 +222,23 @@
           "filter": null
         },
         {
+          "id": "nextdotjs",
+          "name": "Next.js",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nextdotjs.svg",
+          "docsUrl": "https://nextjs.org/",
+          "repos": [
+            "SeatRush",
+            "Voxora"
+          ],
+          "filter": null
+        },
+        {
           "id": "electron",
           "name": "Electron",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/electron.svg",
           "docsUrl": "https://www.electronjs.org",
           "repos": [
             "WriteCanvas"
-          ],
-          "filter": null
-        },
-        {
-          "id": "nextdotjs",
-          "name": "Next.js",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nextdotjs.svg",
-          "docsUrl": "https://nextjs.org/",
-          "repos": [
-            "Voxora"
           ],
           "filter": null
         },
@@ -324,6 +326,16 @@
             "Voxora"
           ],
           "filter": null
+        },
+        {
+          "id": "natsdotio",
+          "name": "NATS",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/natsdotio.svg",
+          "docsUrl": "https://nats.io/",
+          "repos": [
+            "SeatRush"
+          ],
+          "filter": null
         }
       ]
     },
@@ -336,7 +348,8 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg",
           "docsUrl": "https://www.postgresql.org/",
           "repos": [
-            "judgeloom-core"
+            "judgeloom-core",
+            "SeatRush"
           ],
           "filter": "brightness(1.8) saturate(1.2)"
         },
@@ -346,7 +359,8 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/redis.svg",
           "docsUrl": "https://redis.io/",
           "repos": [
-            "judgeloom-core"
+            "judgeloom-core",
+            "SeatRush"
           ],
           "filter": null
         }
