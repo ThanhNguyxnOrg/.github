@@ -9,8 +9,8 @@
     "judgeloom-core": {
       "defaultBranch": "master",
       "requiredChecks": [
-        "Lint \u2022 Typecheck \u2022 Test (Python 3.12)",
-        "go-test / Go worker test \u2022 vet"
+        "Lint • Typecheck • Test (Python 3.12)",
+        "go-test / Go worker test • vet"
       ]
     },
     "blendops": {
@@ -191,11 +191,11 @@
       "defaultBranch": "main",
       "requiredChecks": [
         "verify / Verify (Lagvex Go)",
-        "\ud83d\udd28 Cross-Compile Check (linux, amd64, bin/lagvex-client-linux-amd64)",
-        "\ud83d\udd28 Cross-Compile Check (windows, amd64, bin/lagvex-client.exe)",
-        "\ud83d\udd28 Cross-Compile Check (darwin, arm64, bin/lagvex-client-darwin-arm64)",
-        "\ud83d\udd28 Cross-Compile Check (linux, amd64, bin/lagvex-relay, ./cmd/lagvex-relay)",
-        "\ud83d\udd28 Cross-Compile Check (darwin, amd64, bin/lagvex-client-darwin-amd64)"
+        "🔨 Cross-Compile Check (linux, amd64, bin/lagvex-client-linux-amd64)",
+        "🔨 Cross-Compile Check (windows, amd64, bin/lagvex-client.exe)",
+        "🔨 Cross-Compile Check (darwin, arm64, bin/lagvex-client-darwin-arm64)",
+        "🔨 Cross-Compile Check (linux, amd64, bin/lagvex-relay, ./cmd/lagvex-relay)",
+        "🔨 Cross-Compile Check (darwin, amd64, bin/lagvex-client-darwin-amd64)"
       ]
     },
     "git-account-switcher": {
@@ -209,9 +209,9 @@
     "ClipForge": {
       "defaultBranch": "main",
       "requiredChecks": [
-        "build-test-ubuntu / \ud83d\udc27 g++ C++ backend (ubuntu)",
-        "\ud83e\ude9f MSVC + NASM (windows)",
-        "\ud83d\udd16 Version consistency"
+        "build-test-ubuntu / 🐧 g++ C++ backend (ubuntu)",
+        "🪟 MSVC + NASM (windows)",
+        "🔖 Version consistency"
       ]
     },
     "WriteCanvas": {

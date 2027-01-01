@@ -285,7 +285,7 @@
       "versionFiles": [],
       "changelogPath": "CHANGELOG.md",
       "requireSuccessfulChecks": true,
-      "releaseWorkflowName": "\ud83d\ude80 Build & Publish Release \ud83d\udce6",
+      "releaseWorkflowName": "🚀 Build & Publish Release 📦",
       "requiredAssets": [
         "checksums.txt",
         "lagvex-relay-{tag}-linux-amd64.tar.gz",
@@ -310,7 +310,7 @@
       ],
       "changelogPath": "CHANGELOG.md",
       "requireSuccessfulChecks": true,
-      "releaseWorkflowName": "Release \ud83d\udce6",
+      "releaseWorkflowName": "Release 📦",
       "requiredAssets": [
         "ClipForge-{version}-windows-x64-qt.zip",
         "ClipForge-{version}-windows-x64.zip",
@@ -755,7 +755,7 @@
     "AFTERFRAME-THE-LAST-LOOP": "Game project is in active development and has no release packaging workflow or agreed ship targets yet. Keep automatic releases disabled until desktop/game distribution targets are defined.",
     "chess-on-glass": "Project has no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
     "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract.",
-    "competitive-programming": "Newly discovered repository; release classification not mapped yet \u2014 excluded until explicitly onboarded.",
+    "competitive-programming": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded.",
     "Voxora": "Private application monorepo with no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
     "SeatRush": "Application monorepo (Go API/worker plus Next.js showcase) with no versioned release contract or distributable artifacts yet. Keep automatic releases disabled until a release build is defined."
   }
