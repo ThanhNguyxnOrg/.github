@@ -757,6 +757,7 @@
     "chromadna": "Standalone self-managed release workflow: release.yml tags and publishes GitHub Releases directly outside the central release-publish contract.",
     "competitive-programming": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded.",
     "Voxora": "Private application monorepo with no verified release build or distributable artifacts yet. Keep automatic releases disabled until the repository contains a release-ready product.",
-    "SeatRush": "Application monorepo (Go API/worker plus Next.js showcase) with no versioned release contract or distributable artifacts yet. Keep automatic releases disabled until a release build is defined."
+    "SeatRush": "Application monorepo (Go API/worker plus Next.js showcase) with no versioned release contract or distributable artifacts yet. Keep automatic releases disabled until a release build is defined.",
+    "GitGotchi": "Newly discovered repository; release classification not mapped yet — excluded until explicitly onboarded."
   }
 }

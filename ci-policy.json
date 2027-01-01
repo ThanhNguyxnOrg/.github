@@ -428,6 +428,10 @@
         "backend",
         "frontend"
       ]
+    },
+    "GitGotchi": {
+      "defaultBranch": "main",
+      "requiredChecks": []
     }
   }
 }
