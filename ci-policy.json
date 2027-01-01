@@ -6,7 +6,7 @@
     "requiredChecks": []
   },
   "repositories": {
-    "judgeloom-core": {
+    "judgeloom": {
       "defaultBranch": "master",
       "requiredChecks": [
         "Lint • Typecheck • Test (Python 3.12)",

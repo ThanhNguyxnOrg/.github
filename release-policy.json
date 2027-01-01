@@ -188,7 +188,7 @@
         "SHA256SUMS.txt"
       ]
     },
-    "judgeloom-core": {
+    "judgeloom": {
       "branch": "master",
       "mode": "tag",
       "baselineSha": "be22765b47f8415061308e6bc74e82aec971803f",
