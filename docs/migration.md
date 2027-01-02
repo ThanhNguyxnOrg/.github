@@ -1,53 +1,28 @@
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=soft&color=gradient&height=140&section=header&text=Migration%20Note&fontSize=34&animation=fadeIn" width="100%"/>
+  <img src="https://capsule-render.vercel.app/api?type=soft&color=0:120D0B,52:9A3412,100:F97316&height=135&section=header&text=Migration%20Note&fontSize=34&fontColor=FFF7ED&animation=fadeIn" width="100%" alt="Migration Note header" />
 </div>
 
-# ♻️ Migration & Legacy Note
+# Migration & Legacy Note
 
-A meaningful part of ThanhNguyxn's workspace is dedicated to restoring and continuing work from earlier stages of my GitHub journey.
+A large part of ThanhNguyxnOrg restores and continues projects from earlier stages of my GitHub journey.
 
----
+## Why migrate older projects
 
-## 📦 Why migration matters here
+Good ideas deserve a clean home, clearer structure, updated docs, and a chance to keep growing rather than rotting in forgotten repos.
 
-Some projects deserve:
-- a cleaner home
-- better structure
-- stronger documentation
-- a second life
-- a better future
+## What migration looks like
 
-This workspace gives them that chance.
+Depending on the project, a migrated repository may be:
 
----
+- a direct import preserved for history
+- a cleaned-up refactor
+- a modernized rebuild on current tooling
+- an active continuation of earlier work
 
-## 🔁 Migration can mean
+## Why code style varies across repos
 
-Depending on the repository, migration may be:
+Repositories come from different learning phases, so conventions and architecture don't always match one-to-one. That's intentional—it reflects real progression from early prototypes to current engineering standards.
 
-- a direct re-upload
-- a cleaned-up rewrite
-- a modernized rebuild
-- a continuation of older work
-- an archived snapshot for history
+## Goal
 
----
-
-## 🧠 Why repo quality may vary
-
-Because repositories come from different learning phases, the code style and structure may not always match perfectly.
-
-That is expected.
-
-This workspace reflects:
-- where I started
-- what I rebuilt
-- what I'm becoming
-
----
-
-## ✨ Goal
-
-The goal is not only to preserve old code.
-
-The goal is to preserve growth and build forward from it.
+Preserve the work that mattered, document what changed, and keep building forward from it.

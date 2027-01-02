@@ -1,54 +1,36 @@
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=soft&color=gradient&height=140&section=header&text=Philosophy&fontSize=34&animation=fadeIn" width="100%"/>
+  <img src="https://capsule-render.vercel.app/api?type=soft&color=0:120D0B,52:9A3412,100:F97316&height=135&section=header&text=Philosophy&fontSize=34&fontColor=FFF7ED&animation=fadeIn" width="100%" alt="Philosophy header" />
 </div>
 
-# 💭 Philosophy
+# Philosophy
 
-ThanhNguyxn's project workspace is built on one simple belief:
+ThanhNguyxnOrg is built on one simple belief:
 
-> real growth should be visible, organized, and honest.
+> Real growth should be visible, organized, and honest.
 
----
+## What that means
 
-## 🌱 What that means
+Not every repository needs to look finished on day one. Some are experiments, some are study notes, some are everyday tools, and some are older projects being rebuilt into something stronger.
 
-Not every project needs to look perfect.
+This workspace isn't here to pretend every first commit was spotless. It's a working record of learning and shipping in the open.
 
-Some projects should simply be:
+## Core values
 
-- experimental 🧪
-- educational 📘
-- practical 🛠️
-- unfinished but valuable 🧱
-- part of a longer journey 🚶
+### 1. Understand the system
+Know how things work underneath instead of stacking abstractions blindly.
 
-This workspace is not here to fake perfection.
-It is here to reflect **real learning** and **real building**.
+### 2. Ship in steady steps
+Small, verifiable improvements compound faster than big rewrites that stall.
 
----
+### 3. Write docs alongside code
+Clear documentation is part of making software usable by someone else—or by yourself six months later.
 
-## 🧠 Core values
+### 4. Keep good older work alive
+Legacy code still has value. Migrating, cleaning up, and rebuilding beats leaving useful work buried.
 
-### 1. Learn deeply
-I care about understanding systems, not just using them.
+### 5. Improve openly
+Rough beginnings aren't a flaw when the git history shows real progress.
 
-### 2. Build consistently
-Even small progress matters.
+## Summary
 
-### 3. Document clearly
-Documentation is part of the project, not an extra.
-
-### 4. Keep old work meaningful
-Older code still tells part of the story.
-
-### 5. Improve over time
-Messy beginnings can still lead to strong outcomes.
-
----
-
-## ✨ Final thought
-
-This workspace is both:
-
-- an archive of effort
-- and a workshop for what comes next
+This workspace is both an archive of effort and a workshop for what comes next.

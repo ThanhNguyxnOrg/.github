@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:6366F1,50:8B5CF6,100:06B6D4&height=230&section=header&text=ThanhNguyxnOrg&fontSize=56&fontColor=FFFFFF&animation=fadeIn&fontAlignY=36&desc=Build%20%C2%B7%20Explore%20%C2%B7%20Evolve&descSize=20&descAlignY=56" width="100%" alt="ThanhNguyxnOrg header" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:120D0B,52:9A3412,100:F97316&height=220&section=header&text=ThanhNguyxnOrg&fontSize=54&fontColor=FFF7ED&animation=fadeIn&fontAlignY=38&desc=Tools%20built%20in%20the%20open%2C%20kept%20alive.&descSize=19&descAlignY=58" width="100%" alt="ThanhNguyxnOrg header" />
 </div>
 
 <div align="center">
   <a href="https://thanhnguyxnorg.github.io">
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=38BDF8&center=true&vCenter=true&width=720&lines=An+independent+technology+practice.;Developer+tools%2C+AI+workflows+and+open-source+utilities.;Fundamentals+first%2C+systems+over+hype.;Everything+here+syncs+itself+from+live+GitHub+data." alt="An independent technology practice" />
+    <img src="https://readme-typing-svg.demolab.com?font=DM+Mono&weight=500&size=18&duration=3200&pause=1000&color=FDBA74&center=true&vCenter=true&width=760&lines=Open-source+developer+tools%2C+AI+workflows%2C+and+browser+apps.;Built+with+source%2C+tests%2C+and+live+demos+you+can+inspect.;Metrics%2C+releases%2C+and+stack+sync+from+GitHub+every+6+hours." alt="Open-source developer tools, AI agent workflows, and browser apps" />
   </a>
 </div>
 
@@ -18,26 +18,60 @@
 <!-- AUTO-BADGES-END -->
 
 <p align="center">
-  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Live_site-thanhnguyxnorg.github.io-38BDF8?style=flat-square&logo=googlechrome&logoColor=white&labelColor=0B1220" alt="Live site" /></a>
-  <a href="https://github.com/orgs/ThanhNguyxnOrg/followers"><img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?style=flat-square&logo=github&label=followers&color=8B5CF6&labelColor=0B1220" alt="Followers" /></a>
-  <img src="https://komarev.com/ghpvc/?username=ThanhNguyxnOrg&label=profile%20views&color=6366F1&style=flat-square" alt="Profile views" />
+  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/🌐_Live_Site-thanhnguyxnorg.github.io-F97316?style=for-the-badge&labelColor=120D0B" alt="Live site" /></a>
+  <a href="https://thanhnguyxnorg.github.io/#/archive"><img src="https://img.shields.io/badge/🗂️_Archive-Browse_All_Repos-EA580C?style=for-the-badge&labelColor=120D0B" alt="Browse Archive" /></a>
+  <a href="https://thanhnguyxnorg.github.io/#/ecosystem"><img src="https://img.shields.io/badge/⚡_Stack_%26_Sync-Live_Telemetry-C2410C?style=for-the-badge&labelColor=120D0B" alt="Stack & Sync" /></a>
+  <a href="https://github.com/orgs/ThanhNguyxnOrg/followers"><img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?style=for-the-badge&logo=github&label=Followers&color=9A3412&labelColor=120D0B" alt="Followers" /></a>
+  <img src="https://komarev.com/ghpvc/?username=ThanhNguyxnOrg&label=Profile+Views&color=F97316&style=for-the-badge&labelColor=120D0B" alt="Profile views" />
 </p>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:120D0B,50:EA580C,100:120D0B&height=2&section=header" width="100%" alt="" />
 
-### About
+## 🚀 What We Build
 
-An independent technology practice focused on building, exploring, and evolving ideas.
+<p align="center">
+  <sub>Open-source developer tools, AI agent workflows, npm packages, and browser apps—with source, docs, and live demos you can inspect.</sub>
+</p>
 
-- **Build** practical developer tools, AI workflows, and open-source utilities.
-- **Learn in public**: fundamentals first, systems over hype.
-- **Document** everything worth keeping.
-- **Preserve** older work and give good projects a second life ([migration note](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/migration.md)).
-- **Collaborate**: useful discussions are welcome, start with an issue.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🛠️ Build</h4>
+      <p>Tools that solve concrete engineering friction and ship with source, tests, and verifiable live demos.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h4>🧭 Explore</h4>
+      <p>Focused prototypes that test whether an idea deserves to grow into a full standalone tool or skill pack.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>♻️ Keep Alive</h4>
+      <p>Older work gets cleaned up, migrated, and rebuilt instead of rotting in forgotten repos (<a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/migration.md">migration note</a>).</p>
+    </td>
+    <td width="50%" valign="top">
+      <h4>🤝 Collaborate</h4>
+      <p>Bug reports, feature ideas, and PRs are welcome—open an issue and let's build it cleanly together.</p>
+    </td>
+  </tr>
+</table>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
+<details>
+  <summary><b>⚡ How this profile stays up to date (Auto-Sync every 6 hours)</b></summary>
+  <br />
 
-### Tech Stack
+```text
+GitHub REST API  ──┐
+                   ├──▶  scripts/sync-org.py  ──▶  Badges · Tech Stack SVG
+npm Registry API ──┘     (GitHub Actions · 6h)      Showcase · Releases · Docs
+```
+
+  <sub>Zero manual edits—every badge, language chart, release table, and star count updates automatically from live org data.</sub>
+</details>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:120D0B,50:EA580C,100:120D0B&height=2&section=header" width="100%" alt="" />
+
+## 🧰 Tech Stack
 
 <!-- AUTO-TECHSTACK-START -->
 <p align="center">
@@ -53,9 +87,9 @@ An independent technology practice focused on building, exploring, and evolving 
 
 <p align="center"><sub>Detected from every repository's languages and topics · per-repository index: <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/stack.md">docs/stack.md</a></sub></p>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:120D0B,50:EA580C,100:120D0B&height=2&section=header" width="100%" alt="" />
 
-### Showcase
+## 🌟 Showcase
 
 <!-- AUTO-TOP6-START -->
 <table>
@@ -112,9 +146,9 @@ An independent technology practice focused on building, exploring, and evolving 
 
 <p align="center"><sub>Ranked by stars · every repository: <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/projects.md">docs/projects.md</a></sub></p>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:120D0B,50:EA580C,100:120D0B&height=2&section=header" width="100%" alt="" />
 
-### Latest Releases
+## 📦 Latest Releases
 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
@@ -127,24 +161,28 @@ An independent technology practice focused on building, exploring, and evolving 
 | [research-paper-writing](https://github.com/ThanhNguyxnOrg/research-paper-writing) | <a href="https://github.com/ThanhNguyxnOrg/research-paper-writing/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-30 |
 <!-- AUTO-RELEASES-END -->
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:120D0B,50:EA580C,100:120D0B&height=2&section=header" width="100%" alt="" />
 
-### Philosophy
+## 🔥 Philosophy
 
-> Real growth should be visible, organized, and honest.
+> **Real growth should be visible, organized, and honest.**
 
-Practical, understandable, reusable, documented — built step by step. More: [docs/philosophy.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/philosophy.md)
+```text
+  Useful software  ·  Readable docs  ·  Honest history  ·  Iterative rebuilds
+```
+
+Read more in [docs/philosophy.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/philosophy.md) · Browse every repo in [docs/projects.md](https://github.com/ThanhNguyxnOrg/.github/blob/main/docs/projects.md).
 
 <br />
 
 <div align="center">
-  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Website-thanhnguyxnorg.github.io-F59E0B?style=for-the-badge&labelColor=0B1220" alt="Website" /></a>
-  <a href="https://www.linkedin.com/in/thanhnguyxn/"><img src="https://img.shields.io/badge/LinkedIn-thanhnguyxn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&labelColor=0B1220" alt="LinkedIn" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/.github"><img src="https://img.shields.io/badge/Docs-Community_Files-3B82F6?style=for-the-badge&labelColor=0B1220" alt="Docs" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SUPPORT.md"><img src="https://img.shields.io/badge/Support-Best_Effort-0EA5E9?style=for-the-badge&labelColor=0B1220" alt="Support" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/Security-Report_Responsibly-DC2626?style=for-the-badge&labelColor=0B1220" alt="Security" /></a>
+  <a href="https://thanhnguyxnorg.github.io"><img src="https://img.shields.io/badge/Website-thanhnguyxnorg.github.io-F97316?style=for-the-badge&labelColor=120D0B" alt="Website" /></a>
+  <a href="https://www.linkedin.com/in/thanhnguyxn/"><img src="https://img.shields.io/badge/LinkedIn-thanhnguyxn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&labelColor=120D0B" alt="LinkedIn" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/.github"><img src="https://img.shields.io/badge/Docs-Community_Files-78350F?style=for-the-badge&labelColor=120D0B" alt="Docs" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SUPPORT.md"><img src="https://img.shields.io/badge/Support-Best_Effort-C2410C?style=for-the-badge&labelColor=120D0B" alt="Support" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/.github/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/Security-Report_Responsibly-DC2626?style=for-the-badge&labelColor=120D0B" alt="Security" /></a>
 </div>
 
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,50:8B5CF6,100:6366F1&height=120&section=footer" width="100%" alt="Footer" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:F97316,52:9A3412,100:120D0B&height=115&section=footer" width="100%" alt="Footer" />
 </div>
