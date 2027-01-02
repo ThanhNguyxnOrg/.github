@@ -434,6 +434,12 @@
       "requiredChecks": [
         "Build, typecheck and test (Node 22)"
       ]
+    },
+    "CoDraft": {
+      "defaultBranch": "main",
+      "requiredChecks": [
+        "verify / Verify (Node.js)"
+      ]
     }
   }
 }
