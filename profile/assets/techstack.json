@@ -15,6 +15,7 @@
             "apidex-hub",
             "awesome-cert-sherpa",
             "chess-on-glass",
+            "CoDraft",
             "cogmint",
             "GitGotchi",
             "judgeloom",
@@ -67,7 +68,6 @@
             "competitive-programming",
             "cp-sync",
             "CyberCore",
-            "GitGotchi",
             "judgeloom",
             "LayoutLingua",
             "research-paper-writing"
@@ -81,6 +81,7 @@
           "docsUrl": "https://www.w3.org/Style/CSS/",
           "repos": [
             "ForgeHelm",
+            "GitGotchi",
             "lumeo",
             "SkillGauge",
             "Snapbooth",
@@ -190,6 +191,18 @@
           "filter": null
         },
         {
+          "id": "nextdotjs",
+          "name": "Next.js",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nextdotjs.svg",
+          "docsUrl": "https://nextjs.org/",
+          "repos": [
+            "CoDraft",
+            "SeatRush",
+            "Voxora"
+          ],
+          "filter": null
+        },
+        {
           "id": "tailwindcss",
           "name": "Tailwind CSS",
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/tailwindcss.svg",
@@ -222,17 +235,6 @@
             "AFTERFRAME-THE-LAST-LOOP",
             "blendops",
             "ThanhNguyxnOrg.github.io"
-          ],
-          "filter": null
-        },
-        {
-          "id": "nextdotjs",
-          "name": "Next.js",
-          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/nextdotjs.svg",
-          "docsUrl": "https://nextjs.org/",
-          "repos": [
-            "SeatRush",
-            "Voxora"
           ],
           "filter": null
         },
@@ -352,6 +354,7 @@
           "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/postgresql.svg",
           "docsUrl": "https://www.postgresql.org/",
           "repos": [
+            "CoDraft",
             "judgeloom",
             "SeatRush"
           ],
@@ -541,6 +544,16 @@
           "repos": [
             "agent-skills",
             "Pixelcraft"
+          ],
+          "filter": null
+        },
+        {
+          "id": "aseprite",
+          "name": "Aseprite",
+          "svg": "https://thanhnguyxnorg.github.io/Techstack-Studio/icons/animated/aseprite.svg",
+          "docsUrl": "https://www.aseprite.org",
+          "repos": [
+            "GitGotchi"
           ],
           "filter": null
         },

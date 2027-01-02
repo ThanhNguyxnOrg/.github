@@ -6,7 +6,7 @@
 
 <div align="center">
   <img src="https://img.shields.io/github/followers/ThanhNguyxnOrg?label=Followers&style=flat-square" alt="Followers" />
-  <img src="https://img.shields.io/badge/34-Repositories-8A2BE2?style=flat-square" alt="34 repositories" />
+  <img src="https://img.shields.io/badge/35-Repositories-8A2BE2?style=flat-square" alt="35 repositories" />
   <img src="https://img.shields.io/badge/developer--tools-00C853?style=flat-square" alt="developer-tools" />
   <img src="https://img.shields.io/badge/ai--agents-1E90FF?style=flat-square" alt="ai-agents" />
   <img src="https://img.shields.io/github/stars/ThanhNguyxnOrg/blendops?style=flat-square&label=blendops" alt="blendops stars" />
@@ -34,13 +34,14 @@ Every repository in the organization, auto-updated. The profile page shows the T
 | [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | A curated synthesis of cross-agent skills for ideation, research, planning, building, review, and... | JavaScript | agent-skills, ai-agents, claude-code |
 | [chromadna](https://github.com/ThanhNguyxnOrg/chromadna) | Adobe Lightroom / Camera Raw Color DNA Miner, Mathematical Preset Blender, XMP Compiler, 3D LUT... | Python | 3d-lut, adobe-lightroom, agent-skill |
 | [ClipForge](https://github.com/ThanhNguyxnOrg/ClipForge) | Offline audio inspection and batch-processing toolkit (C++23, NASM x86-64 SSE2, CMake, CLI) | C++ | audio, audio-processing, batch-processing |
+| [CoDraft](https://github.com/ThanhNguyxnOrg/CoDraft) | Collaborative document editor with Yjs, Tiptap, Hocuspocus WebSockets and PostgreSQL binary update... | TypeScript | collaborative-editing, crdt, document-editor |
 | [cogmint](https://github.com/ThanhNguyxnOrg/cogmint) | Dark-first control plane for Claude Code orchestration. Visual ops surface for agents, skills,... | Rust | agent-orchestration, ai-agents, anthropic |
 | [competitive-programming](https://github.com/ThanhNguyxnOrg/competitive-programming) | Auto-synced archive of accepted competitive programming solutions from LeetCode, Codeforces,... | C++ | algorithms, atcoder, codechef |
 | [cp-sync](https://github.com/ThanhNguyxnOrg/cp-sync) | GitHub Action that syncs your competitive programming submissions from LeetCode, Codeforces,... | Python | algorithms, atcoder, automation |
 | [CyberCore](https://github.com/ThanhNguyxnOrg/CyberCore) | Open-source, self-hosted, model-agnostic cybersecurity execution and governance core for CLI and MCP | Python | ai-agents, cli, cybersecurity |
 | [ForgeHelm](https://github.com/ThanhNguyxnOrg/ForgeHelm) | ForgeHelm — A powerful Chrome Extension for bulk GitHub repository management. Archive, delete,... | JavaScript | bulk-operations, chrome-extension, developer-tools |
 | [git-account-switcher](https://github.com/ThanhNguyxnOrg/git-account-switcher) | Fast multi-account Git identity & GitHub CLI switcher. Switch accounts, tokens, commit authors, and... | PowerShell | account-switcher, cross-platform, developer-tools |
-| [GitGotchi](https://github.com/ThanhNguyxnOrg/GitGotchi) |  | TypeScript | - |
+| [GitGotchi](https://github.com/ThanhNguyxnOrg/GitGotchi) | A zero-config GitHub Action that renders a living 32x32 pixel-art virtual pet SVG for your GitHub... | TypeScript | gamification, github-action, github-profile |
 | [judgeloom](https://github.com/ThanhNguyxnOrg/judgeloom) | A modern, high-performance competitive programming online judge platform built with Django,... | Python | atcoder, celery, competitive-programming |
 | [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | Preserve-layout and math formula PDF translator for academic research and global literature. | Python | academic-paper, cross-platform, deepseek |
 | [Locsight](https://github.com/ThanhNguyxnOrg/Locsight) | Blazing-fast codebase health, security, and refactoring hotspot analyzer built with Rust and Tauri... | TypeScript | code-analysis, developer-tools, metrics |
