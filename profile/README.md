@@ -119,12 +119,12 @@ An independent technology practice focused on building, exploring, and evolving 
 <!-- AUTO-RELEASES-START -->
 | Project | Latest release | Published |
 |---|---|---|
-| [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | <a href="https://github.com/ThanhNguyxnOrg/LayoutLingua/releases/tag/v2.0.5"><img src="https://img.shields.io/badge/v2.0.5-6366F1?style=flat-square&logo=github" alt="v2.0.5" /></a> | 2027-01-01 |
+| [judgeloom](https://github.com/ThanhNguyxnOrg/judgeloom) | <a href="https://github.com/ThanhNguyxnOrg/judgeloom/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/v0.2.0-6366F1?style=flat-square&logo=github" alt="v0.2.0" /></a> | 2027-01-02 |
+| [LayoutLingua](https://github.com/ThanhNguyxnOrg/LayoutLingua) | <a href="https://github.com/ThanhNguyxnOrg/LayoutLingua/releases/tag/v2.0.6"><img src="https://img.shields.io/badge/v2.0.6-6366F1?style=flat-square&logo=github" alt="v2.0.6" /></a> | 2027-01-02 |
 | [CyberCore](https://github.com/ThanhNguyxnOrg/CyberCore) | <a href="https://github.com/ThanhNguyxnOrg/CyberCore/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/v0.1.0-6366F1?style=flat-square&logo=github" alt="v0.1.0" /></a> | 2026-12-31 |
 | [agent-method-kit](https://github.com/ThanhNguyxnOrg/agent-method-kit) | <a href="https://github.com/ThanhNguyxnOrg/agent-method-kit/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/v0.1.1-6366F1?style=flat-square&logo=github" alt="v0.1.1" /></a> | 2026-12-30 |
 | [research-paper-writing](https://github.com/ThanhNguyxnOrg/research-paper-writing) | <a href="https://github.com/ThanhNguyxnOrg/research-paper-writing/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-30 |
 | [Pixelcraft](https://github.com/ThanhNguyxnOrg/Pixelcraft) | <a href="https://github.com/ThanhNguyxnOrg/Pixelcraft/releases/tag/v0.6.1"><img src="https://img.shields.io/badge/v0.6.1-6366F1?style=flat-square&logo=github" alt="v0.6.1" /></a> | 2026-12-30 |
-| [agent-skills](https://github.com/ThanhNguyxnOrg/agent-skills) | <a href="https://github.com/ThanhNguyxnOrg/agent-skills/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/v0.2.3-6366F1?style=flat-square&logo=github" alt="v0.2.3" /></a> | 2026-12-30 |
 <!-- AUTO-RELEASES-END -->
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:6366F1,50:8B5CF6,100:06B6D4&height=2&section=header" width="100%" alt="" />
