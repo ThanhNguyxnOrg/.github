@@ -101,6 +101,19 @@ export function bumpSemver(current, level) {
   throw new Error('Unsupported release level: ' + level);
 }
 
+// initialVersion is a floor when onboarding baseline is ahead of the newest
+// tag (e.g. package already declares 3.0.0 while last tag is v2.4.0): first
+// controller release is exactly initialVersion, never a downgrade bump.
+export function initialVersionFloor(latestTag, rule, base) {
+  if (!latestTag || !rule?.initialVersion || base !== rule.baselineSha) return null;
+  return compareVersions(rule.initialVersion, latestTag.replace(/^v/, '')) > 0
+    ? rule.initialVersion : null;
+}
+export function nextReleaseVersion(latestTag, rule, base, level) {
+  return initialVersionFloor(latestTag, rule, base) ||
+    bumpSemver(latestTag ? latestTag.replace(/^v/, '') : rule.initialVersion, level);
+}
+
 export function highestReleaseLevel(commits) {
   const rank = { patch: 1, minor: 2, major: 3 };
   let best = null;
@@ -1276,7 +1289,11 @@ async function reconcileRepository(repoName, rule) {
   if (!commits.length) return;
   const changedFiles = changedFilesForPolicy(comparison, getRepositoryProfile(repoName)?.requiredChecks || []);
 
-  const pending = [...commits].reverse().find(commit => releaseIntent(commit.commit?.message, rule.mode));
+  const floor = initialVersionFloor(latestTag, rule, base);
+  const pending = [...commits].reverse().find(commit => {
+    const version = releaseIntent(commit.commit?.message, rule.mode);
+    return version && !(floor && compareVersions(version, floor) < 0);
+  });
   if (pending) {
     await cleanupReleaseBranch(fullName, branch);
     const version = releaseIntent(pending.commit.message, rule.mode);
@@ -1299,8 +1316,7 @@ async function reconcileRepository(repoName, rule) {
       let targetVersion = version;
       const reprepareLevel = await releaseLevelForChanges(fullName, comparison, rule);
       if (reprepareLevel) {
-        const currentVersion = latestTag ? latestTag.replace(/^v/, '') : rule.initialVersion;
-        const candidate = bumpSemver(currentVersion, reprepareLevel);
+        const candidate = nextReleaseVersion(latestTag, rule, base, reprepareLevel);
         if (compareVersions(candidate, targetVersion) > 0) targetVersion = candidate;
       }
       const targetTag = makeTagName(targetVersion);
@@ -1339,8 +1355,7 @@ async function reconcileRepository(repoName, rule) {
     return;
   }
 
-  const currentVersion = latestTag ? latestTag.replace(/^v/, '') : rule.initialVersion;
-  const nextVersion = bumpSemver(currentVersion, level);
+  const nextVersion = nextReleaseVersion(latestTag, rule, base, level);
   const tag = makeTagName(nextVersion);
   if (refs.some(item => item.ref === 'refs/tags/' + tag)) {
     console.warn('[release-hold]', fullName, tag, 'already exists but was not selected as the latest tag');

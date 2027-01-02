@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bumpSemver, classifyConventionalCommit, highestReleaseLevel, insertChangelogSection, applyVersionFile, releaseNotesFromChangelog, releaseBodyFromChangelog, pendingDraftReleases, missingRequiredAssets, planOrphanAssetRecovery, changedFilesForPolicy, releaseMatchesTag, githubApiHeaders, isDuplicateGitReferenceError, isGitObjectId, selectReleaseByTag, selectOrphanDraftForTag } from './release-controller.mjs';
-import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, listAllCheckRuns, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH, selectReleaseEntries } from './release-controller.mjs';
+import { createCommit, shouldPrepareFromHeadCheck, shouldReprepareRelease, releaseIntent, releasePrMarker, parseReleasePrMarker, keepReleaseCommit, releasePrDeclined, ensureReleasePr, cleanupReleaseBranch, dispatchMissingChecks, listAllCheckRuns, prepareReleaseChanges, makeReleaseNotes, releaseLevelForChanges, shouldDeferDependencyRelease, RELEASE_BRANCH, selectReleaseEntries, initialVersionFloor, nextReleaseVersion } from './release-controller.mjs';
 
 
 test('GitHub API mutations explicitly declare JSON content type', () => {
@@ -1259,4 +1259,12 @@ test('required check lookup paginates beyond the first 100 check runs', async ()
     ]
   );
   assert.deepEqual(checks.slice(-2).map(check => check.name), requiredNames);
+});
+
+test('initialVersion floor beats stale tag and cancelled-check reprepare target', () => {
+  const rule = { initialVersion: '3.0.0', baselineSha: 'base' };
+  assert.equal(initialVersionFloor('v2.4.0', rule, 'base'), '3.0.0');
+  assert.equal(nextReleaseVersion('v2.4.0', rule, 'base', 'minor'), '3.0.0');
+  assert.equal(nextReleaseVersion('v2.4.0', rule, 'v2.4.0', 'minor'), '2.5.0');
+  assert.equal(nextReleaseVersion(null, { initialVersion: '0.0.0' }, null, 'minor'), '0.1.0');
 });
