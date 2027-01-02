@@ -431,7 +431,9 @@
     },
     "GitGotchi": {
       "defaultBranch": "main",
-      "requiredChecks": []
+      "requiredChecks": [
+        "Build, typecheck and test (Node 22)"
+      ]
     }
   }
 }
