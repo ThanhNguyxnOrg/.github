@@ -744,7 +744,7 @@
       "branch": "main",
       "mode": "tag",
       "baselineSha": "8fb4fa42b5eb954031fb3d203ce0e0ba61879025",
-      "initialVersion": "3.0.0",
+      "initialVersion": "2.5.0",
       "versionFiles": [
         {
           "path": "package.json",
